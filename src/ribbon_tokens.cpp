@@ -116,6 +116,12 @@ namespace qfluentribbon::tokens
 					  + metric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), 32)
 					  + metric(QStringLiteral("ribbon"), QStringLiteral("group.height"), 88));
 
+		deriveRibbonColors(window, surface, stroke, text, accent, tertiary, accentText);
+	}
+
+	void deriveRibbonColors(const QColor& window, const QColor& surface, const QColor& stroke, const QColor& text, const QColor& accent,
+							const QColor& tertiary, const QColor& accentText)
+	{
 		setColor(QStringLiteral("ribbon"), QStringLiteral("bg"), window);
 		setColor(QStringLiteral("ribbon"), QStringLiteral("tab.row.bg"), window);
 		setColor(QStringLiteral("ribbon"), QStringLiteral("panel.bg"), surface);

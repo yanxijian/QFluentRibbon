@@ -30,6 +30,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 set(QFR_LIB_SOURCES
 	src/ribbon_tokens.cpp
+	src/ribbon_theme_source.cpp
 	src/theme_bridge.cpp
 	src/ribbon_bar.cpp
 	src/ribbon_tab.cpp
@@ -42,6 +43,7 @@ set(QFR_LIB_SOURCES
 	src/ribbon_gallery.cpp
 	src/layout/collapse.cpp
 	include/qfluentribbon/ribbon_tokens.hpp
+	include/qfluentribbon/ribbon_theme_source.hpp
 	include/qfluentribbon/theme_bridge.hpp
 	include/qfluentribbon/ribbon_bar.hpp
 	include/qfluentribbon/ribbon_tab.hpp
@@ -136,8 +138,15 @@ if(QFR_BUILD_TESTS)
 	target_link_libraries(qfr_group_action_tests PRIVATE qfr_ribbon Qt6::Test)
 	add_test(NAME qfr_group_action_tests COMMAND qfr_group_action_tests)
 
+	# Phase B1: ThemeBridge::bind coverage with a fake RibbonThemeSource. Links only
+	# qfr_ribbon + Qt6::Test — deliberately no find_package(QThemeEngine) here.
+	add_executable(qfr_theme_bridge_tests tests/test_theme_bridge_bind.cpp)
+	target_link_libraries(qfr_theme_bridge_tests PRIVATE qfr_ribbon Qt6::Test)
+	add_test(NAME qfr_theme_bridge_tests COMMAND qfr_theme_bridge_tests)
+	set_tests_properties(qfr_theme_bridge_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 	if(WIN32 AND QFR_BUILD_SHARED)
-		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests)
+		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests)
 			add_custom_command(TARGET ${_qfr_test} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
 						$<TARGET_FILE:qfr_ribbon>
@@ -146,6 +155,30 @@ if(QFR_BUILD_TESTS)
 				VERBATIM
 			)
 		endforeach()
+		# The bind test exercises RibbonBar (widgets) headless: deploy the Qt runtime
+		# and the offscreen platform plugin beside it so ctest needs no PATH setup.
+		foreach(_qfr_qt_lib IN ITEMS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+			add_custom_command(TARGET qfr_theme_bridge_tests POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						$<TARGET_FILE:${_qfr_qt_lib}>
+						$<TARGET_FILE_DIR:qfr_theme_bridge_tests>
+				VERBATIM
+			)
+		endforeach()
+		add_custom_command(TARGET qfr_theme_bridge_tests POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+					"${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll"
+					$<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms/
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+					"${Qt6_DIR}/../../../plugins/platforms/qwindows.dll"
+					$<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms/
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+					"${Qt6_DIR}/../../../plugins/platforms/qminimal.dll"
+					$<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms/
+			COMMENT "Copy Qt runtime + platform plugins beside qfr_theme_bridge_tests"
+			VERBATIM
+		)
 	endif()
 endif()
 

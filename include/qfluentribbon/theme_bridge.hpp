@@ -7,6 +7,8 @@
 
 namespace qfluentribbon
 {
+	class RibbonThemeSource;
+
 	/// Owns notification for ribbon chrome when tokens change.
 	/// Does not depend on any external theme engine; apps (e.g. Gallery) seed
 	/// qfluentribbon::tokens then call ensureRibbonTokens() / notifyTokensChanged().
@@ -15,6 +17,13 @@ namespace qfluentribbon
 		Q_OBJECT
 	public:
 		explicit ThemeBridge(QObject* parent = nullptr);
+
+		/// Bind a theme source (single source of truth). On themeChanged the snapshot
+		/// overwrites the ribbon.* input metrics and deriveRibbonColors refreshes the
+		/// 17 color keys, then ribbonTokensChanged fires. bind never calls seedDefaults
+		/// (which would write bar.height). A second source unbinds the first; nullptr
+		/// unbinds. Apps without a theme engine keep using ensureRibbonTokens().
+		void bind(RibbonThemeSource* source);
 
 		/// Seed built-in defaults into the local token store (using optional palette colors) and emit.
 		void ensureRibbonTokens(const QColor& window = QColor(QStringLiteral("#F3F3F3")),
@@ -29,6 +38,12 @@ namespace qfluentribbon
 
 	signals:
 		void ribbonTokensChanged();
+
+	private slots:
+		void onSourceChanged();
+
+	private:
+		RibbonThemeSource* m_source = nullptr;
 	};
 } // namespace qfluentribbon
 

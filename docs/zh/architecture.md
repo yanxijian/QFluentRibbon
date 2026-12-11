@@ -2,7 +2,7 @@
 
 > **English**：[../en/architecture.md](../en/architecture.md)  
 > **地位**：产品主路径与边界的权威说明。开发节奏见 [dev-plan.md](dev-plan.md)。  
-> **更新**：2026-07-25（建仓）
+> **更新**：2026-12-12（主题单源：RibbonThemeSource / ThemeBridge::bind；核心库不链 QTE）
 
 ---
 
@@ -74,11 +74,13 @@
 - 壳层与专用自绘：**只**通过 ThemeStore / `qtheme::api` 取色与度量。
 - **禁止**对 Ribbon 壳 `setStyleSheet` 作为主题通道。
 
-### 5.2 `ribbon.*` 键（Fluent Pack 度量 SSOT；ThemeBridge 派生色）
+### 5.2 `ribbon.*` 键（ThemeStore 为 SSOT；QFR 只持快照缓存）
 
-**度量**：优先由 QTE Fluent Pack（`fluent.shared.metrics.json` → `ribbon.*`）提供；`ThemeBridge` 仅在键缺失时播种。壳层几何通过 `qtheme::api::scaledMetric` 乘以 DPI 比例。
+**单一数据源**：`ribbon.*` 输入度量与 `palette.*` 基色都以 QTE `ThemeStore` 为准。QFR 核心库**不链接 QTE**：应用侧（Volition / MPS Demo / Gallery）实现 `RibbonThemeSource` 适配器，把 Store 快照（7 个基色 + `ribbon.*` 输入度量 + DPI）交给 `ThemeBridge::bind`；QFR 只持有这份快照缓存（`qfluentribbon::tokens`）。
 
-**颜色**：换肤后 `ThemeBridge::ensureRibbonTokens` 仍从 `palette.*` 派生并写入 Store，保证 light/dark/hc 一致。
+**度量**：输入度量由快照覆盖写入。`bar.height` **不在快照内**，由 `RibbonBar::syncBarHeightMetric` 在 polish 时按 `qat.height + tab.height + group.height` 派生。壳层几何按 DPI 比例换算。
+
+**颜色**：`ThemeBridge::bind` 在 `themeChanged` 时调用 `deriveRibbonColors`，从 7 个基色派生 17 个颜色键（不写 `bar.height`、不调用 `seedDefaults`）。`seedDefaults` 仅留给没有 `RibbonThemeSource` 的第三方回退。
 
 | 角色 | 类型 | 默认 / 来源 |
 |------|------|-------------|
@@ -105,7 +107,7 @@
 | `ribbon/backstage.bg` / `nav.bg` / `fg` | color | ← surface / window / text |
 | `ribbon/keytip.bg` / `fg` | color | ← accent / `palette/accent.text` |
 
-后续可将同名色键也合入 Pack；本库 Bridge 在换肤时仍刷新派生色，保证与 palette 一致。壳层在 `Engine::dpiScaleChanged` 时重测几何。
+派生色始终由 Bridge 从基色生成，保证与 palette 一致；壳层在 DPI 变化时重测几何。改 Pack 的 `ribbon/group.height` 后，已 bind 的 `RibbonBar` 经 `polishFromStore → syncBarHeightMetric` 立即更新条高。
 
 ### 5.3 换肤
 
@@ -121,24 +123,24 @@ engine.switchPack(QString::fromUtf8(qtheme::kPackFluentDark));
 
 本库提供明确的「Store 变更 → 壳重测/重绘」路径，避免各控件私自缓存过期色。
 
-## 6. 模块边界（规划目录）
+## 6. 模块边界（当前目录）
 
 ```text
 include/qfluentribbon/
-  ribbon_bar.hpp
-  ribbon_tab.hpp
-  ribbon_group.hpp
-  ribbon_window.hpp
-  …（按里程碑增长）
-src/
-  layout/          # 缩略与行布局算法（尽量可单测）
-  chrome/          # 壳绘制辅助
+  ribbon_bar.hpp / ribbon_tab.hpp / ribbon_group.hpp / ribbon_window.hpp
+  ribbon_tokens.hpp        # 进程内 token 快照缓存（不依赖主题引擎）
+  theme_bridge.hpp         # ensureRibbonTokens / bind / notifyTokensChanged
+  ribbon_theme_source.hpp  # RibbonThemeSnapshot / RibbonThemeSource（应用侧适配）
+  layout/collapse.hpp      # 缩略规则
   …
-examples/gallery/  # Showcase
-tests/             # 布局/缩略规则优先无 GUI
+src/
+  layout/collapse.cpp      # 缩略与行布局算法（可单测）
+  ribbon_*.cpp / theme_bridge.cpp / ribbon_tokens.cpp / ribbon_theme_source.cpp
+examples/gallery/          # Showcase（QTE 适配器在此，不在核心库）
+tests/                     # 布局/缩略规则 + 假 RibbonThemeSource 的 bind 覆盖
 ```
 
-**深模块优先**：缩略规则、组内 item 尺寸选择等纯逻辑放进可测单元，再接到 Widgets。
+**深模块优先**：缩略规则、组内 item 尺寸选择等纯逻辑放进可测单元，再接到 Widgets。核心库 `qfr_ribbon` 只公开链接 `Qt6::Widgets`；QTE 适配留在 Volition / MPS Demo / Gallery，不进入核心库的安装头或运行时依赖。
 
 ## 7. 构建与依赖（规划）
 

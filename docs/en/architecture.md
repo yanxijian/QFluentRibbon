@@ -1,10 +1,10 @@
 # QFluentRibbon architecture
 
-<!-- translated-from: docs/zh/architecture.md sha256:52db3cf70bee -->
+<!-- translated-from: docs/zh/architecture.md sha256:0095384f3d06 -->
 
 > **中文主文档**：[../zh/architecture.md](../zh/architecture.md)  
 > Canonical text is Chinese; this is a synced summary.  
-> **Updated**: 2026-07-25 (repo bootstrap)
+> **Updated**: 2026-12-12 (single theme source: RibbonThemeSource / ThemeBridge::bind; core lib does not link QTE)
 
 ## Goal
 
@@ -34,7 +34,14 @@ App → QFluentRibbon shell (layout, collapse, commands)
 
 - After `Engine::apply`, Ribbon and content share one store.
 - No `setStyleSheet` as the theme channel for the shell.
-- Planned `ribbon.*` metrics/colors live in QTE Fluent packs (or an explicit merge overlay); SSOT stays with QTE.
+- **SSOT is the QTE ThemeStore.** The core `qfr_ribbon` library does **not** link QTE: apps
+  (Volition / MPS Demo / Gallery) implement a `RibbonThemeSource` adapter and pass a snapshot
+  (7 base colors + `ribbon.*` input metrics + DPI) to `ThemeBridge::bind`. QFR holds only that
+  snapshot cache (`qfluentribbon::tokens`).
+- `bind` calls `deriveRibbonColors` (17 color keys from the 7 base colors) on `themeChanged`;
+  it never calls `seedDefaults` and never writes `bar.height`. `RibbonBar::syncBarHeightMetric`
+  derives `bar.height` at polish time. `seedDefaults` remains the fallback for third parties
+  without a `RibbonThemeSource`.
 
 ## See also
 

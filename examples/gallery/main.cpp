@@ -58,7 +58,8 @@ int main(int argc, char** argv)
 	engine.apply(&app);
 
 	qfluentribbon::ThemeBridge bridge;
-	GalleryQteSync qteSync(&engine, &bridge);
+	GalleryQteSync qteSync(&engine);
+	bridge.bind(&qteSync);
 
 	qfluentribbon::RibbonWindow window;
 	window.setWindowTitle(QStringLiteral("QFluentRibbon — M5 Gallery"));

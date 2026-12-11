@@ -28,6 +28,13 @@ namespace qfluentribbon::tokens
 								 const QColor& text = QColor(QStringLiteral("#1A1A1A")),
 								 const QColor& accent = QColor(QStringLiteral("#0078D4")),
 								 const QColor& tertiary = QColor(QStringLiteral("#8D8D8D")), const QColor& accentText = QColor(Qt::white));
+
+	/// Write the 17 derived ribbon color keys from the 7 base palette colors.
+	/// Does NOT seed metrics and does NOT write bar.height (RibbonBar derives that
+	/// at polish time). This is the ThemeBridge::bind color path; seedDefaults also
+	/// calls it for the no-source third-party fallback.
+	QFR_EXPORT void deriveRibbonColors(const QColor& window, const QColor& surface, const QColor& stroke, const QColor& text,
+									   const QColor& accent, const QColor& tertiary, const QColor& accentText);
 } // namespace qfluentribbon::tokens
 
 #endif // __QFR_RIBBON_TOKENS_H__
