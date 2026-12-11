@@ -15,10 +15,26 @@ GalleryQteSync::GalleryQteSync(qtheme::Engine* engine, QObject* parent)
 	{
 		return;
 	}
-	connect(m_engine, &qtheme::Engine::packChanged, this, [this]() { emit themeChanged(); });
-	connect(m_engine, &qtheme::Engine::accentChanged, this, [this]() { emit themeChanged(); });
-	connect(m_engine, &qtheme::Engine::colorSchemeChanged, this, [this]() { emit themeChanged(); });
-	connect(m_engine, &qtheme::Engine::dpiScaleChanged, this, [this]() { emit themeChanged(); });
+	connect(m_engine, &qtheme::Engine::packChanged, this,
+			[this]()
+			{
+				emit themeChanged();
+			});
+	connect(m_engine, &qtheme::Engine::accentChanged, this,
+			[this]()
+			{
+				emit themeChanged();
+			});
+	connect(m_engine, &qtheme::Engine::colorSchemeChanged, this,
+			[this]()
+			{
+				emit themeChanged();
+			});
+	connect(m_engine, &qtheme::Engine::dpiScaleChanged, this,
+			[this]()
+			{
+				emit themeChanged();
+			});
 }
 
 qfluentribbon::RibbonThemeSnapshot GalleryQteSync::snapshot() const
