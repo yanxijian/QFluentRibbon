@@ -304,7 +304,12 @@ int main(int argc, char** argv)
 					 [&](int index)
 					 {
 						 const auto scheme = static_cast<qtheme::ColorScheme>(skinBox->itemData(index).toInt());
-						 (void)engine.setColorScheme(scheme);
+						 // Phase 2a: setColorScheme returns Error — surface, never swallow.
+						 const qtheme::Error err = engine.setColorScheme(scheme);
+						 if (err != qtheme::Error::None)
+						 {
+							 qWarning("gallery: scheme switch failed with error %d", static_cast<int>(err));
+						 }
 						 syncCombo();
 					 });
 	QObject::connect(simplified, &QCheckBox::toggled, ribbon, &qfluentribbon::RibbonBar::setSimplified);
