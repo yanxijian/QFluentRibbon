@@ -7,7 +7,6 @@
 #include "qfluentribbon/ribbon_theme_source.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
 #include "qtheme/engine.hpp"
-#include "qtheme/store.hpp"
 #include "qtheme/types.hpp"
 
 #include <QColor>
