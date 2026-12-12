@@ -1,6 +1,7 @@
 ﻿#include "qfluentribbon/theme_bridge.hpp"
 
 #include "qfluentribbon/ribbon_theme_source.hpp"
+#include "qfluentribbon/ribbon_tokens.hpp"
 #include "token_table.hpp"
 
 #include <QMutex>
@@ -19,6 +20,9 @@ namespace qfluentribbon
 
 	ThemeBridge::ThemeBridge(QObject* parent)
 		: QObject(parent)
+		// Allocated once here (P2-1 fix): the public read API promises
+		// thread-safety, and a lazy first-touch allocation could not honor it.
+		, m_cache(std::make_unique<Cache>())
 	{
 	}
 
@@ -28,12 +32,6 @@ namespace qfluentribbon
 
 	ThemeBridge::Cache& ThemeBridge::cache() const
 	{
-		// Immutable pointer member, lazily allocated once per bridge; mutable
-		// through cache() so the const read API can lock the mutex.
-		if (!m_cache)
-		{
-			m_cache = std::make_unique<Cache>();
-		}
 		return *m_cache;
 	}
 
@@ -66,6 +64,12 @@ namespace qfluentribbon
 			Cache& c = cache();
 			QMutexLocker lock(&c.mutex);
 			c.table.setDpiScale(snap.dpiScale);
+			// Rebind replaces the snapshot (P3-2 fix): drop the previous
+			// snapshot's ribbon metric keys first so a smaller key set does
+			// not inherit stale values. bar.height is re-derived at polish.
+			// The 17 derived colors are always written in full by
+			// deriveRibbonColors below.
+			c.table.clearMetrics(QStringLiteral("ribbon"));
 			for (auto it = snap.metrics.constBegin(); it != snap.metrics.constEnd(); ++it)
 			{
 				c.table.setMetric(QStringLiteral("ribbon"), it.key(), it.value());
@@ -127,6 +131,11 @@ namespace qfluentribbon
 		{
 			Cache& c = cache();
 			QMutexLocker lock(&c.mutex);
+			// P2-2 fix: the no-theme-engine path keeps its documented DPI knob.
+			// The global scale set through tokens::setDpiScale() is copied in so
+			// bridged controls scale exactly like bridge-less ones; without this
+			// the bridge stayed at 1.0 forever.
+			c.table.setDpiScale(tokens::dpiScale());
 			c.table.seedDefaults(window, surface, stroke, text, accent, tertiary, accentText);
 		}
 		emit ribbonTokensChanged();

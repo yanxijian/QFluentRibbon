@@ -4,6 +4,9 @@
 // reading the process-global default cache (tokens::), and a bridged control
 // ignores global writes. Links only qfr_ribbon + Qt6::Test (no QThemeEngine).
 #include "qfluentribbon/ribbon_bar.hpp"
+#include "qfluentribbon/ribbon_gallery.hpp"
+#include "qfluentribbon/ribbon_group.hpp"
+#include "qfluentribbon/ribbon_tab.hpp"
 #include "qfluentribbon/ribbon_theme_source.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
@@ -43,6 +46,9 @@ private slots:
 	void bridgelessBarReadsDefaultCacheOnly();
 	// Metrics and DPI scale are per-bridge too.
 	void metricsAndDpiArePerBridge();
+	// Light routing coverage beyond the bar itself: groups (via bar -> tab ->
+	// group propagation) and galleries (direct) resolve their own bridge.
+	void groupsAndGalleriesReadTheirOwnBridge();
 
 private:
 	qfluentribbon::RibbonThemeSnapshot snapshotWith(const QColor& window, const QColor& accent, int tabHeight, qreal dpi);
@@ -154,6 +160,48 @@ void PerBridgeCacheTest::metricsAndDpiArePerBridge()
 	barA.polishFromStore();
 	barB.polishFromStore();
 	QVERIFY(barB.sizeHint().height() > barA.sizeHint().height());
+}
+
+void PerBridgeCacheTest::groupsAndGalleriesReadTheirOwnBridge()
+{
+	FakeSource sourceA;
+	FakeSource sourceB;
+	qfluentribbon::RibbonThemeSnapshot snapA = snapshotWith(QColor(QStringLiteral("#101010")), QColor(QStringLiteral("#FF0000")), 32, 1.0);
+	snapA.metrics.insert(QStringLiteral("icon.large"), 32);
+	snapA.metrics.insert(QStringLiteral("gallery.item.width"), 56);
+	sourceA.apply(snapA);
+	qfluentribbon::RibbonThemeSnapshot snapB = snapshotWith(QColor(QStringLiteral("#F0F0F0")), QColor(QStringLiteral("#00AA00")), 32, 1.0);
+	snapB.metrics.insert(QStringLiteral("icon.large"), 16);
+	snapB.metrics.insert(QStringLiteral("gallery.item.width"), 112);
+	sourceB.apply(snapB);
+
+	qfluentribbon::ThemeBridge bridgeA;
+	qfluentribbon::ThemeBridge bridgeB;
+	bridgeA.bind(&sourceA);
+	bridgeB.bind(&sourceB);
+
+	// Groups: bar -> tab -> group propagation with different icon sizes.
+	qfluentribbon::RibbonBar barA;
+	qfluentribbon::RibbonBar barB;
+	barA.setThemeBridge(&bridgeA);
+	barB.setThemeBridge(&bridgeB);
+	auto* tabA = barA.addTab(QStringLiteral("Home"));
+	auto* tabB = barB.addTab(QStringLiteral("Home"));
+	(void)tabA->addGroup(QStringLiteral("G"))->addAction(QStringLiteral("Action"));
+	(void)tabB->addGroup(QStringLiteral("G"))->addAction(QStringLiteral("Action"));
+	barA.polishFromStore();
+	barB.polishFromStore();
+	// icon.large drives the group width hints: A (32) is wider than B (16).
+	QVERIFY(tabA->groups().first()->sizeHint().width() > tabB->groups().first()->sizeHint().width());
+
+	// Galleries: direct bridge attachment with different item widths.
+	qfluentribbon::RibbonGallery galleryA;
+	qfluentribbon::RibbonGallery galleryB;
+	galleryA.setThemeBridge(&bridgeA);
+	galleryB.setThemeBridge(&bridgeB);
+	galleryA.polishFromStore();
+	galleryB.polishFromStore();
+	QVERIFY(galleryB.sizeHint().width() > galleryA.sizeHint().width());
 }
 
 QTEST_MAIN(PerBridgeCacheTest)

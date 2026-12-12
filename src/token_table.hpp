@@ -50,6 +50,24 @@ namespace qfluentribbon::token_detail
 			metrics.insert(key(group, role), value);
 		}
 
+		/// Drop every metric of one group (used when a rebind replaces a
+		/// snapshot: a smaller key set must not inherit stale keys).
+		void clearMetrics(const QString& group)
+		{
+			const QString prefix = group + QLatin1Char('/');
+			for (auto it = metrics.begin(); it != metrics.end();)
+			{
+				if (it.key().startsWith(prefix))
+				{
+					it = metrics.erase(it);
+				}
+				else
+				{
+					++it;
+				}
+			}
+		}
+
 		[[nodiscard]] bool hasColor(const QString& group, const QString& role) const
 		{
 			return colors.contains(key(group, role));

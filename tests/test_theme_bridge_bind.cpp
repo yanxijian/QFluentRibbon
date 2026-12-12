@@ -145,6 +145,54 @@ private slots:
 		QCOMPARE(metric(bridge, QStringLiteral("bar.height")), 26 + 32 + 120);
 		QCOMPARE(bar.sizeHint().height(), 26 + 32 + 120);
 	}
+
+	// Phase 2b fix (P3-2): rebinding replaces the snapshot — keys unique to the
+	// previous snapshot must not linger.
+	void rebindReplacesSnapshotMetrics()
+	{
+		qfluentribbon::ThemeBridge bridge;
+		FakeSource first;
+		FakeSource second;
+
+		qfluentribbon::RibbonThemeSnapshot a;
+		a.metrics.insert(QStringLiteral("tab.height"), 40);
+		a.metrics.insert(QStringLiteral("gallery.item.width"), 77);
+		first.apply(a);
+		bridge.bind(&first);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 40);
+		QCOMPARE(metric(bridge, QStringLiteral("gallery.item.width")), 77);
+
+		// Second snapshot has a SMALLER key set.
+		qfluentribbon::RibbonThemeSnapshot b;
+		b.metrics.insert(QStringLiteral("tab.height"), 50);
+		second.apply(b);
+		bridge.bind(&second);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 50);
+		// The stale key from snapshot A is gone (fallback, not 77).
+		QCOMPARE(metric(bridge, QStringLiteral("gallery.item.width")), -1);
+	}
+
+	// Phase 2b fix (P2-2): the no-theme-engine path must honor the documented
+	// global DPI knob — tokens::setDpiScale() has to reach a bridged control.
+	void ensureCopiesGlobalDpiScale()
+	{
+		qfluentribbon::tokens::setDpiScale(2.0);
+		qfluentribbon::ThemeBridge bridge;
+		bridge.ensureRibbonTokens();
+
+		// tab.height seeds to 32; the global 2.0 scale doubles the scaled read.
+		QCOMPARE(bridge.metric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), -1), 32);
+		QCOMPARE(bridge.scaledMetric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), -1), 64);
+
+		// Real layout impact: the bridged bar is twice as tall as a 1.0x one.
+		qfluentribbon::RibbonBar bar;
+		bar.setThemeBridge(&bridge);
+		bar.polishFromStore();
+		QCOMPARE(bar.sizeHint().height(), 2 * (26 + 32 + 88));
+
+		// Restore the global scale for the other tests in this binary.
+		qfluentribbon::tokens::setDpiScale(1.0);
+	}
 };
 
 QTEST_MAIN(ThemeBridgeBindTest)
