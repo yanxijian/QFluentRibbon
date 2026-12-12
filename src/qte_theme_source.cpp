@@ -63,7 +63,7 @@ namespace qfluentribbon
 	RibbonThemeSnapshot QteThemeSource::snapshot() const
 	{
 		RibbonThemeSnapshot snap;
-		qtheme::ThemeStore* store = m_engine ? m_engine->store() : nullptr;
+		const qtheme::ThemeStore* store = m_engine ? m_engine->store() : nullptr;
 
 		// Logical DPI scale from this engine's style (1.0 = 96 DPI). Reads the
 		// bound engine, not the process-global api:: facade, so one adapter

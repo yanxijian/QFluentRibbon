@@ -29,27 +29,27 @@ class QteAdapterTest : public QObject
 private slots:
 	void snapshotCarriesColorsMetricsAndDpi()
 	{
-		qtheme::Engine engine;
+		qtheme::Engine engine; // constructor loads the fluent.light pack
 		QVERIFY(engine.store() != nullptr);
-
-		// Known values prove the adapter reads the store, not hardcoded defaults.
-		engine.store()->setColor(QStringLiteral("palette"), QStringLiteral("window"), QColor(QStringLiteral("#111111")));
-		engine.store()->setColor(QStringLiteral("palette"), QStringLiteral("accent"), QColor(QStringLiteral("#222222")));
-		engine.store()->setMetric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), 55);
-		engine.store()->setMetric(QStringLiteral("ribbon"), QStringLiteral("group.height"), 99);
 
 		qfluentribbon::QteThemeSource source(&engine);
 		const qfluentribbon::RibbonThemeSnapshot snap = source.snapshot();
 
-		QCOMPARE(snap.window, QColor(QStringLiteral("#111111")));
-		QCOMPARE(snap.accent, QColor(QStringLiteral("#222222")));
-		QCOMPARE(snap.metrics.value(QStringLiteral("tab.height")), 55);
-		QCOMPARE(snap.metrics.value(QStringLiteral("group.height")), 99);
-
-		// The complete ribbon.* input metric set (14 keys) is always present,
-		// so a QTE pack metric change reaches the ribbon instead of being dropped.
+		// The complete ribbon.* input metric set (14 keys) comes from the Fluent pack.
 		QCOMPARE(snap.metrics.size(), 14);
+		QCOMPARE(snap.metrics.value(QStringLiteral("tab.height")), 32);
+		QCOMPARE(snap.metrics.value(QStringLiteral("group.height")), 88);
 		QVERIFY(snap.dpiScale > 0.0);
+
+		// A real Engine write reaches the adapter through the store: setAccent
+		// patches palette/accent and the snapshot follows (not a hardcoded value).
+		QVERIFY(engine.setAccent(QColor(QStringLiteral("#FF0000"))));
+		QCOMPARE(source.snapshot().accent, QColor(QStringLiteral("#FF0000")));
+
+		// Switching pack reloads the store; the snapshot follows the new palette.
+		const QColor lightWindow = snap.window;
+		QVERIFY(engine.switchPack(QString::fromUtf8(qtheme::kPackFluentDark)) == qtheme::Error::None);
+		QVERIFY(source.snapshot().window != lightWindow);
 	}
 
 	void appearanceChangeForwardsThroughThemeChanged()
