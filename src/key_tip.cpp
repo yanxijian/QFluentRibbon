@@ -202,6 +202,16 @@ namespace qfluentribbon
 
 		QSet<QString> used;
 
+		// Internal user of the deprecated tabBar(): reads the KeyTip prefix
+		// hints (tabData) the embedder set. The public replacement API is
+		// scheduled with the KeyTip work after 2b; suppress locally until then.
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#elif defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
 		if (QTabBar* tabs = bar->tabBar())
 		{
 			for (int i = 0; i < tabs->count(); ++i)
@@ -219,6 +229,11 @@ namespace qfluentribbon
 				m_targets.append(t);
 			}
 		}
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#elif defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 		if (QuickAccessBar* qat = bar->quickAccessBar())
 		{

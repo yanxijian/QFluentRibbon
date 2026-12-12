@@ -1,19 +1,15 @@
 ﻿#ifndef __QFR_QFLUENTRIBBON_H__
 #define __QFR_QFLUENTRIBBON_H__
 
-#include "qfluentribbon/backstage.hpp"
-#include "qfluentribbon/key_tip.hpp"
-#include "qfluentribbon/layout/collapse.hpp"
-#include "qfluentribbon/quick_access_bar.hpp"
-#include "qfluentribbon/ribbon_bar.hpp"
-#include "qfluentribbon/ribbon_gallery.hpp"
-#include "qfluentribbon/ribbon_group.hpp"
-#include "qfluentribbon/ribbon_tab.hpp"
+// Compatibility umbrella (Phase 2a): everything the historical umbrella
+// exposed, now assembled from the split entry sets. Prefer including the
+// narrow ribbon.hpp (stable application surface) or ribbon_advanced.hpp
+// (KeyTip / Gallery / Backstage / ScreenTip / collapse functions) directly;
+// this header keeps existing consumers compiling unchanged.
+
+#include "qfluentribbon/ribbon.hpp"
+#include "qfluentribbon/ribbon_advanced.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
-#include "qfluentribbon/ribbon_types.hpp"
-#include "qfluentribbon/ribbon_window.hpp"
-#include "qfluentribbon/screen_tip.hpp"
-#include "qfluentribbon/theme_bridge.hpp"
 
 #include <qfluentribbon/qfluentribbon_export.hpp>
 

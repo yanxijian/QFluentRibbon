@@ -12,6 +12,12 @@ namespace qfluentribbon
 	/// Owns notification for ribbon chrome when tokens change.
 	/// Does not depend on any external theme engine; apps (e.g. Gallery) seed
 	/// qfluentribbon::tokens then call ensureRibbonTokens() / notifyTokensChanged().
+	///
+	/// Lifetime (Phase 2a, precondition for the 2b per-bridge cache): the
+	/// CALLER guarantees the bridge outlives every RibbonBar it is attached to.
+	/// Bars observe the bridge through a QPointer and never own or delete it;
+	/// a bridge destroyed first leaves bar->themeBridge() null and the bar
+	/// reads the default token cache on the next polish.
 	class QFR_EXPORT ThemeBridge final : public QObject
 	{
 		Q_OBJECT

@@ -2,9 +2,11 @@
 #define __QFR_RIBBON_BAR_H__
 
 #include <QList>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 #include <qfluentribbon/qfluentribbon_export.hpp>
+#include <qfluentribbon/theme_bridge.hpp>
 
 class QPaintEvent;
 class QResizeEvent;
@@ -15,7 +17,6 @@ namespace qfluentribbon
 {
 	class QuickAccessBar;
 	class RibbonTab;
-	class ThemeBridge;
 
 	/// Classic ribbon chrome: optional QAT + tab strip + stacked RibbonTab panels (ThemeStore colors, no QSS).
 	class QFR_EXPORT RibbonBar final : public QWidget
@@ -24,6 +25,11 @@ namespace qfluentribbon
 	public:
 		explicit RibbonBar(QWidget* parent = nullptr);
 
+		/// Theme lifetime (Phase 2a, precondition for the 2b per-bridge cache):
+		/// the CALLER guarantees the bridge outlives the bar; the bar only
+		/// OBSERVES it through a QPointer. If the bridge dies first,
+		/// themeBridge() returns null and polishFromStore() falls back to the
+		/// default token cache. The bar never owns or deletes the bridge.
 		void setThemeBridge(ThemeBridge* bridge);
 		[[nodiscard]] ThemeBridge* themeBridge() const
 		{
@@ -35,7 +41,13 @@ namespace qfluentribbon
 			return m_qat;
 		}
 
-		[[nodiscard]] QTabBar* tabBar() const
+		/// Deprecated (Phase 2a): hands out the internal QTabBar, letting
+		/// callers mutate the tab strip behind the ribbon's back. Use
+		/// addTab() / tabAt() / currentIndex() / setCurrentIndex() /
+		/// currentChanged() instead. Retained one version for the KeyTip
+		/// tab-data users; scheduled for removal.
+		[[deprecated("tabBar() leaks the internal QTabBar; use addTab()/setCurrentIndex()/currentChanged()")]] [[nodiscard]] QTabBar*
+		tabBar() const
 		{
 			return m_tabBar;
 		}
@@ -79,7 +91,9 @@ namespace qfluentribbon
 		[[nodiscard]] int panelHeight() const;
 		[[nodiscard]] int barHeight() const;
 
-		ThemeBridge* m_bridge = nullptr;
+		/// Observed, never owned (see setThemeBridge): auto-nulls when the
+		/// bridge is destroyed.
+		QPointer<ThemeBridge> m_bridge;
 		QuickAccessBar* m_qat = nullptr;
 		QTabBar* m_tabBar = nullptr;
 		QStackedWidget* m_stack = nullptr;

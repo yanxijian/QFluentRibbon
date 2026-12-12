@@ -155,9 +155,17 @@ if(QFR_BUILD_TESTS)
 		TIMEOUT 60
 	)
 
+	# Phase 2a acceptance: a consumer that includes ONLY ribbon.hpp compiles
+	# and drives the stable surface; also locks the ThemeBridge lifetime
+	# contract (observed via QPointer, never owned).
+	add_executable(qfr_ribbon_header_tests tests/test_ribbon_header_only.cpp)
+	target_link_libraries(qfr_ribbon_header_tests PRIVATE qfr_ribbon Qt6::Test)
+	add_test(NAME qfr_ribbon_header_tests COMMAND qfr_ribbon_header_tests)
+	set_tests_properties(qfr_ribbon_header_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 	if(WIN32 AND QFR_BUILD_SHARED)
 		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests
-								   qfr_collapse_roundtrip_tests)
+								   qfr_collapse_roundtrip_tests qfr_ribbon_header_tests)
 			add_custom_command(TARGET ${_qfr_test} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
 						$<TARGET_FILE:qfr_ribbon>
@@ -168,7 +176,8 @@ if(QFR_BUILD_TESTS)
 		endforeach()
 		# The bind test exercises RibbonBar (widgets) headless: deploy the Qt runtime
 		# and the offscreen platform plugin beside it so ctest needs no PATH setup.
-		# The collapse round-trip test runs offscreen too and needs the same runtime.
+		# The collapse round-trip and ribbon-header tests run offscreen too and
+		# need the same runtime.
 		foreach(_qfr_qt_lib IN ITEMS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
 			add_custom_command(TARGET qfr_theme_bridge_tests POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -182,8 +191,14 @@ if(QFR_BUILD_TESTS)
 						$<TARGET_FILE_DIR:qfr_collapse_roundtrip_tests>
 				VERBATIM
 			)
+			add_custom_command(TARGET qfr_ribbon_header_tests POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						$<TARGET_FILE:${_qfr_qt_lib}>
+						$<TARGET_FILE_DIR:qfr_ribbon_header_tests>
+				VERBATIM
+			)
 		endforeach()
-		foreach(_qfr_qt_test IN ITEMS qfr_theme_bridge_tests qfr_collapse_roundtrip_tests)
+		foreach(_qfr_qt_test IN ITEMS qfr_theme_bridge_tests qfr_collapse_roundtrip_tests qfr_ribbon_header_tests)
 			add_custom_command(TARGET ${_qfr_qt_test} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${_qfr_qt_test}>/platforms
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
