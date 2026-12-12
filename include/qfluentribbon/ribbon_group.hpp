@@ -5,6 +5,7 @@
 #include "qfluentribbon/ribbon_types.hpp"
 
 #include <QList>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 #include <qfluentribbon/qfluentribbon_export.hpp>
@@ -96,7 +97,8 @@ namespace qfluentribbon
 		[[nodiscard]] int contentHeight() const;
 		[[nodiscard]] int launcherReserve() const;
 
-		ThemeBridge* m_bridge = nullptr;
+		/// Observed, never owned: auto-nulls when the bridge is destroyed (2a-tail).
+		QPointer<ThemeBridge> m_bridge;
 		QString m_title;
 		RibbonItemSize m_itemSize = RibbonItemSize::Large;
 		bool m_simplified = false;

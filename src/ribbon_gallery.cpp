@@ -1,5 +1,6 @@
 ﻿#include "qfluentribbon/ribbon_gallery.hpp"
 
+#include "bridge_read.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
 
@@ -60,7 +61,7 @@ namespace qfluentribbon
 
 	void RibbonGallery::polishFromStore()
 	{
-		const int icon = qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.medium"), 16);
+		const int icon = bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("icon.medium"), 16);
 		for (Item& item : m_items)
 		{
 			if (item.button)
@@ -77,8 +78,8 @@ namespace qfluentribbon
 	{
 		Q_UNUSED(event);
 		QPainter p(this);
-		const QColor border = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
-		const int borderW = qMax(1, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
+		const QColor border = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
+		const int borderW = qMax(1, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
 		p.setPen(border);
 		p.drawRect(rect().adjusted(0, 0, -borderW, -borderW));
 	}
@@ -142,11 +143,11 @@ namespace qfluentribbon
 
 	int RibbonGallery::itemWidth() const
 	{
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("gallery.item.width"), 56);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("gallery.item.width"), 56);
 	}
 
 	int RibbonGallery::itemHeight() const
 	{
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("gallery.item.height"), 64);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("gallery.item.height"), 64);
 	}
 } // namespace qfluentribbon

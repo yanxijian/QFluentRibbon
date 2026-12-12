@@ -3,6 +3,7 @@
 
 #include <QIcon>
 #include <QList>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 #include <qfluentribbon/qfluentribbon_export.hpp>
@@ -59,7 +60,8 @@ namespace qfluentribbon
 		[[nodiscard]] int itemWidth() const;
 		[[nodiscard]] int itemHeight() const;
 
-		ThemeBridge* m_bridge = nullptr;
+		/// Observed, never owned: auto-nulls when the bridge is destroyed (2a-tail).
+		QPointer<ThemeBridge> m_bridge;
 		QList<Item> m_items;
 	};
 } // namespace qfluentribbon

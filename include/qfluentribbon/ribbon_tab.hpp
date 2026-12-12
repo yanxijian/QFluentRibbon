@@ -2,6 +2,7 @@
 #define __QFR_RIBBON_TAB_H__
 
 #include <QList>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 #include <qfluentribbon/qfluentribbon_export.hpp>
@@ -52,7 +53,8 @@ namespace qfluentribbon
 	private:
 		void relayout();
 
-		ThemeBridge* m_bridge = nullptr;
+		/// Observed, never owned: auto-nulls when the bridge is destroyed (2a-tail).
+		QPointer<ThemeBridge> m_bridge;
 		QString m_title;
 		QList<RibbonGroup*> m_groups;
 		bool m_simplified = false;

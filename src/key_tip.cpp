@@ -1,5 +1,6 @@
 ﻿#include "qfluentribbon/key_tip.hpp"
 
+#include "bridge_read.hpp"
 #include "qfluentribbon/quick_access_bar.hpp"
 #include "qfluentribbon/ribbon_bar.hpp"
 #include "qfluentribbon/ribbon_group.hpp"
@@ -33,12 +34,14 @@ namespace qfluentribbon
 				setMargin(3);
 			}
 
-			void polish()
+			void polish(const ThemeBridge* bridge)
 			{
-				const QColor bg = qfluentribbon::tokens::color(
-					QStringLiteral("ribbon"), QStringLiteral("keytip.bg"),
-					qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("accent"), QColor(QStringLiteral("#0078D4"))));
-				const QColor fg = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("keytip.fg"), QColor(Qt::white));
+				// Phase 2b: badges read the window bar's bridge cache (default
+				// cache fallback when the window has no bar / bridge).
+				const QColor bg = bridge_detail::color(
+					bridge, QStringLiteral("ribbon"), QStringLiteral("keytip.bg"),
+					bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("accent"), QColor(QStringLiteral("#0078D4"))));
+				const QColor fg = bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("keytip.fg"), QColor(Qt::white));
 				QPalette pal = palette();
 				pal.setColor(QPalette::Window, bg);
 				pal.setColor(QPalette::WindowText, fg);
@@ -302,8 +305,10 @@ namespace qfluentribbon
 			}
 			if (!t.badge)
 			{
+				// Phase 2b: resolve the bridge from this service's window bar.
+				RibbonBar* bar = m_window ? m_window->ribbonBar() : nullptr;
 				auto* badge = new KeyTipBadge(nullptr);
-				badge->polish();
+				badge->polish(bar ? bar->themeBridge() : nullptr);
 				t.badge = badge;
 			}
 			auto* badge = static_cast<KeyTipBadge*>(t.badge);

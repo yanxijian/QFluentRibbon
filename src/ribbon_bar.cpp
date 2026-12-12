@@ -1,5 +1,6 @@
 ﻿#include "qfluentribbon/ribbon_bar.hpp"
 
+#include "bridge_read.hpp"
 #include "qfluentribbon/quick_access_bar.hpp"
 #include "qfluentribbon/ribbon_tab.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
@@ -156,9 +157,9 @@ namespace qfluentribbon
 
 	void RibbonBar::polishFromStore()
 	{
-		const QColor bg = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color());
-		const QColor panel = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color());
-		const QColor fg = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("fg"), palette().windowText().color());
+		const QColor bg = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color());
+		const QColor panel = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color());
+		const QColor fg = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("fg"), palette().windowText().color());
 
 		QPalette barPal = palette();
 		barPal.setColor(QPalette::Window, bg);
@@ -206,11 +207,11 @@ namespace qfluentribbon
 	{
 		Q_UNUSED(event);
 		QPainter p(this);
-		const QColor bg = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color());
-		const QColor border = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
+		const QColor bg = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color());
+		const QColor border = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
 		const QColor accent =
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("accent"), QColor(QStringLiteral("#0078D4")));
-		const int borderW = qMax(1, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("accent"), QColor(QStringLiteral("#0078D4")));
+		const int borderW = qMax(1, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
 		const int qatH = qatRowHeight();
 		const int tabH = tabRowHeight();
 
@@ -222,10 +223,10 @@ namespace qfluentribbon
 		{
 			const QRect tabRect = m_tabBar->tabRect(idx).translated(m_tabBar->pos());
 			const int underlineH =
-				qMax(1, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("accent.underline"), 3));
+				qMax(1, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("accent.underline"), 3));
 			const int underlineW = qMax(
-				qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16) + 8,
-				tabRect.width() - qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6) * 2);
+				bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16) + 8,
+				tabRect.width() - bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6) * 2);
 			const int underlineX = tabRect.center().x() - underlineW / 2;
 			p.fillRect(QRect(underlineX, qatH + tabH - underlineH, underlineW, underlineH), accent);
 		}
@@ -261,30 +262,41 @@ namespace qfluentribbon
 
 	void RibbonBar::syncBarHeightMetric()
 	{
-		const int logicalBar = tokens::metric(QStringLiteral("ribbon"), QStringLiteral("qat.height"), 26)
-							   + tokens::metric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), 32)
-							   + (m_simplified ? tokens::metric(QStringLiteral("ribbon"), QStringLiteral("group.height.simplified"), 40)
-											   : tokens::metric(QStringLiteral("ribbon"), QStringLiteral("group.height"), 88));
-		tokens::setMetric(QStringLiteral("ribbon"), QStringLiteral("bar.height"), logicalBar);
+		const int logicalBar =
+			bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("qat.height"), 26)
+			+ bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("tab.height"), 32)
+			+ (m_simplified ? bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.height.simplified"), 40)
+							: bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.height"), 88));
+		// Phase 2b: the derived bar.height lives in the bar's own scope — the
+		// bridge cache when bridged (two bars on different bridges no longer
+		// fight over one global key), the default cache otherwise.
+		if (m_bridge)
+		{
+			m_bridge->setMetric(QStringLiteral("ribbon"), QStringLiteral("bar.height"), logicalBar);
+		}
+		else
+		{
+			tokens::setMetric(QStringLiteral("ribbon"), QStringLiteral("bar.height"), logicalBar);
+		}
 	}
 
 	int RibbonBar::qatRowHeight() const
 	{
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("qat.height"), 26);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("qat.height"), 26);
 	}
 
 	int RibbonBar::tabRowHeight() const
 	{
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), 32);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("tab.height"), 32);
 	}
 
 	int RibbonBar::panelHeight() const
 	{
 		if (m_simplified)
 		{
-			return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.height.simplified"), 40);
+			return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.height.simplified"), 40);
 		}
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.height"), 88);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.height"), 88);
 	}
 
 	int RibbonBar::barHeight() const

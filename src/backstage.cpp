@@ -1,5 +1,6 @@
 ﻿#include "qfluentribbon/backstage.hpp"
 
+#include "bridge_read.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
 
@@ -132,17 +133,17 @@ namespace qfluentribbon
 
 	void Backstage::polishFromStore()
 	{
-		const QColor bg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("backstage.bg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color()));
-		const QColor navBg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("backstage.nav.bg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
-		const QColor fg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("backstage.fg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("fg"), palette().windowText().color()));
+		const QColor bg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("backstage.bg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color()));
+		const QColor navBg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("backstage.nav.bg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
+		const QColor fg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("backstage.fg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("fg"), palette().windowText().color()));
 		const QColor accent =
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("accent"), QColor(QStringLiteral("#0078D4")));
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("accent"), QColor(QStringLiteral("#0078D4")));
 
 		QPalette hostPal = palette();
 		hostPal.setColor(QPalette::Window, bg);
@@ -186,15 +187,15 @@ namespace qfluentribbon
 	{
 		Q_UNUSED(event);
 		QPainter p(this);
-		const QColor bg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("backstage.bg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color()));
-		const QColor navBg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("backstage.nav.bg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
-		const QColor border = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
+		const QColor bg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("backstage.bg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color()));
+		const QColor navBg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("backstage.nav.bg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
+		const QColor border = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
 		const int navW = navWidth();
-		const int borderW = qMax(1, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
+		const int borderW = qMax(1, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
 
 		p.fillRect(rect(), bg);
 		p.fillRect(QRect(0, 0, navW, height()), navBg);
@@ -247,6 +248,6 @@ namespace qfluentribbon
 
 	int Backstage::navWidth() const
 	{
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("backstage.nav.width"), 180);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("backstage.nav.width"), 180);
 	}
 } // namespace qfluentribbon

@@ -2,6 +2,7 @@
 #define __QFR_BACKSTAGE_H__
 
 #include <QList>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 #include <qfluentribbon/qfluentribbon_export.hpp>
@@ -56,7 +57,8 @@ namespace qfluentribbon
 		void rebuildChrome();
 		[[nodiscard]] int navWidth() const;
 
-		ThemeBridge* m_bridge = nullptr;
+		/// Observed, never owned: auto-nulls when the bridge is destroyed (2a-tail).
+		QPointer<ThemeBridge> m_bridge;
 		QToolButton* m_backButton = nullptr;
 		QListWidget* m_nav = nullptr;
 		QStackedWidget* m_stack = nullptr;

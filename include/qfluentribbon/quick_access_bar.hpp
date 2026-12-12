@@ -3,6 +3,7 @@
 
 #include <QHash>
 #include <QList>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -68,7 +69,8 @@ namespace qfluentribbon
 		void watchAction(QAction* action);
 		[[nodiscard]] int barHeight() const;
 
-		ThemeBridge* m_bridge = nullptr;
+		/// Observed, never owned: auto-nulls when the bridge is destroyed (2a-tail).
+		QPointer<ThemeBridge> m_bridge;
 		QList<QAction*> m_actions;
 		QList<QToolButton*> m_buttons;
 	};

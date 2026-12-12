@@ -1,5 +1,6 @@
 ﻿#include "qfluentribbon/quick_access_bar.hpp"
 
+#include "bridge_read.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
 
@@ -189,16 +190,16 @@ namespace qfluentribbon
 
 	void QuickAccessBar::polishFromStore()
 	{
-		const QColor bg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("qat.bg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
+		const QColor bg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("qat.bg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
 		QPalette pal = palette();
 		pal.setColor(QPalette::Window, bg);
 		pal.setColor(QPalette::Base, bg);
 		setPalette(pal);
 		setAutoFillBackground(true);
 
-		const int icon = qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
+		const int icon = bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
 		for (QToolButton* button : m_buttons)
 		{
 			button->setIconSize(QSize(icon, icon));
@@ -212,11 +213,11 @@ namespace qfluentribbon
 	{
 		Q_UNUSED(event);
 		QPainter p(this);
-		const QColor bg = qfluentribbon::tokens::color(
-			QStringLiteral("ribbon"), QStringLiteral("qat.bg"),
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
-		const QColor border = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
-		const int borderW = qMax(1, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
+		const QColor bg = bridge_detail::color(
+			m_bridge, QStringLiteral("ribbon"), QStringLiteral("qat.bg"),
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("bg"), palette().window().color()));
+		const QColor border = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
+		const int borderW = qMax(1, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
 		p.fillRect(rect(), bg);
 		p.fillRect(QRect(0, height() - borderW, width(), borderW), border);
 	}
@@ -258,7 +259,7 @@ namespace qfluentribbon
 		qDeleteAll(m_buttons);
 		m_buttons.clear();
 
-		const int icon = qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
+		const int icon = bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
 		for (QAction* action : m_actions)
 		{
 			auto* button = new QToolButton(this);
@@ -278,9 +279,9 @@ namespace qfluentribbon
 
 	void QuickAccessBar::relayoutButtons()
 	{
-		const int pad = qMax(2, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6) / 2);
+		const int pad = qMax(2, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6) / 2);
 		const int h = qMax(1, height());
-		const int icon = qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
+		const int icon = bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
 		const int sideCap = qMax(icon + 4, h - 2);
 		int x = pad;
 		for (QToolButton* button : m_buttons)
@@ -293,6 +294,6 @@ namespace qfluentribbon
 
 	int QuickAccessBar::barHeight() const
 	{
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("qat.height"), 26);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("qat.height"), 26);
 	}
 } // namespace qfluentribbon

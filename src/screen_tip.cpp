@@ -1,5 +1,7 @@
 ﻿#include "qfluentribbon/screen_tip.hpp"
 
+#include "bridge_read.hpp"
+#include "qfluentribbon/ribbon_bar.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 
 #include <QAction>
@@ -75,30 +77,32 @@ namespace qfluentribbon
 				layout->addWidget(m_body);
 			}
 
-			void setContent(const QString& title, const QString& body)
+			void setContent(const QString& title, const QString& body, const ThemeBridge* bridge)
 			{
 				m_title->setText(title);
 				m_body->setText(body);
 				m_body->setVisible(!body.isEmpty());
-				polish();
+				polish(bridge);
 				adjustSize();
 			}
 
-			void polish()
+			void polish(const ThemeBridge* bridge)
 			{
-				const QColor bg = qfluentribbon::tokens::color(
-					QStringLiteral("ribbon"), QStringLiteral("screentip.bg"),
-					qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("panel.bg"), QColor(QStringLiteral("#FFFFFF"))));
-				const QColor fg = qfluentribbon::tokens::color(
-					QStringLiteral("ribbon"), QStringLiteral("screentip.fg"),
-					qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("fg"), QColor(QStringLiteral("#1A1A1A"))));
+				// Phase 2b: the tip resolves the bridge from the hovered
+				// widget's bar at show time (default-cache fallback).
+				const QColor bg = bridge_detail::color(
+					bridge, QStringLiteral("ribbon"), QStringLiteral("screentip.bg"),
+					bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("panel.bg"), QColor(QStringLiteral("#FFFFFF"))));
+				const QColor fg = bridge_detail::color(
+					bridge, QStringLiteral("ribbon"), QStringLiteral("screentip.fg"),
+					bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("fg"), QColor(QStringLiteral("#1A1A1A"))));
 				const QColor fgSec =
-					qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("screentip.fg.secondary"),
-												 qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("fg.secondary"),
-																			  QColor(QStringLiteral("#8D8D8D"))));
-				const QColor border = qfluentribbon::tokens::color(
-					QStringLiteral("ribbon"), QStringLiteral("screentip.border"),
-					qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("border"), QColor(QStringLiteral("#D1D1D1"))));
+					bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("screentip.fg.secondary"),
+										 bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("fg.secondary"),
+															  QColor(QStringLiteral("#8D8D8D"))));
+				const QColor border = bridge_detail::color(
+					bridge, QStringLiteral("ribbon"), QStringLiteral("screentip.border"),
+					bridge_detail::color(bridge, QStringLiteral("ribbon"), QStringLiteral("border"), QColor(QStringLiteral("#D1D1D1"))));
 
 				QPalette pal = palette();
 				pal.setColor(QPalette::Window, bg);
@@ -232,8 +236,18 @@ namespace qfluentribbon
 	void ScreenTipFilter::showFor(QWidget* widget, const QPoint& globalPos)
 	{
 		QToolButton* button = nullptr;
+		ThemeBridge* bridge = nullptr;
 		for (QWidget* w = widget; w; w = w->parentWidget())
 		{
+			// Phase 2b: resolve the tip's bridge from the hovered widget's
+			// ribbon bar (first one found walking up); default cache if none.
+			if (!bridge)
+			{
+				if (auto* bar = qobject_cast<RibbonBar*>(w))
+				{
+					bridge = bar->themeBridge();
+				}
+			}
 			button = qobject_cast<QToolButton*>(w);
 			if (button)
 			{
@@ -274,7 +288,7 @@ namespace qfluentribbon
 			m_popup = new TipPopup(nullptr);
 		}
 		auto* tip = static_cast<TipPopup*>(m_popup);
-		tip->setContent(tipTitle, tipBody);
+		tip->setContent(tipTitle, tipBody, bridge);
 		const QPoint preferred = globalPos + QPoint(12, 16);
 		tip->move(clampTipPos(preferred, tip->size(), globalPos));
 		tip->show();

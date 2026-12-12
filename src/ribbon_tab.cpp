@@ -1,5 +1,6 @@
 ﻿#include "qfluentribbon/ribbon_tab.hpp"
 
+#include "bridge_read.hpp"
 #include "qfluentribbon/ribbon_group.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 #include "qfluentribbon/ribbon_types.hpp"
@@ -90,7 +91,7 @@ namespace qfluentribbon
 
 	void RibbonTab::polishFromStore()
 	{
-		const QColor panel = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color());
+		const QColor panel = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("panel.bg"), palette().base().color());
 		QPalette pal = palette();
 		pal.setColor(QPalette::Window, panel);
 		pal.setColor(QPalette::Base, panel);
@@ -118,7 +119,7 @@ namespace qfluentribbon
 
 	void RibbonTab::relayout()
 	{
-		const int pad = qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6);
+		const int pad = bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6);
 		int x = pad;
 		const int y = 0;
 		const int h = qMax(1, height());

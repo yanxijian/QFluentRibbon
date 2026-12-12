@@ -1,5 +1,7 @@
 ﻿#include "qfluentribbon/ribbon_group.hpp"
 
+#include "bridge_read.hpp"
+#include "qfluentribbon/ribbon_gallery.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
 
@@ -16,18 +18,18 @@ namespace qfluentribbon
 {
 	namespace
 	{
-		int iconPx(RibbonItemSize size)
+		int iconPx(RibbonItemSize size, const ThemeBridge* bridge)
 		{
 			// Logical store metrics: QToolButton scales via devicePixelRatio.
 			// scaledMetric here would double-apply Engine dpiScale on high-DPI screens.
 			switch (size)
 			{
 			case RibbonItemSize::Large:
-				return qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.large"), 32);
+				return bridge_detail::metric(bridge, QStringLiteral("ribbon"), QStringLiteral("icon.large"), 32);
 			case RibbonItemSize::Medium:
-				return qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.medium"), 16);
+				return bridge_detail::metric(bridge, QStringLiteral("ribbon"), QStringLiteral("icon.medium"), 16);
 			case RibbonItemSize::Small:
-				return qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
+				return bridge_detail::metric(bridge, QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16);
 			}
 			return 16;
 		}
@@ -81,6 +83,11 @@ namespace qfluentribbon
 		if (m_bridge)
 		{
 			connect(m_bridge, &ThemeBridge::ribbonTokensChanged, this, &RibbonGroup::polishFromStore);
+		}
+		// Phase 2b: galleries hosted in this group read the same bridge.
+		for (RibbonGallery* gallery : findChildren<RibbonGallery*>())
+		{
+			gallery->setThemeBridge(bridge);
 		}
 		polishFromStore();
 	}
@@ -222,7 +229,7 @@ namespace qfluentribbon
 	layout::GroupWidthHints RibbonGroup::widthHints() const
 	{
 		layout::GroupWidthHints hints;
-		const int pad = qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6);
+		const int pad = bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6);
 		const int n = qMax(0, m_actions.size());
 		const int launch = launcherReserve();
 		int extra = 0;
@@ -236,7 +243,7 @@ namespace qfluentribbon
 			return hints;
 		}
 		const int baseCount = qMax(1, n);
-		hints.large = pad * 2 + baseCount * (iconPx(RibbonItemSize::Large) + 28) + launch + extra;
+		hints.large = pad * 2 + baseCount * (iconPx(RibbonItemSize::Large, m_bridge) + 28) + launch + extra;
 		hints.medium = pad * 2 + baseCount * 72 + launch + extra;
 		hints.small = pad * 2 + baseCount * 36 + launch + extra;
 		hints.large = qMax(hints.large, 64 + launch + extra);
@@ -277,8 +284,8 @@ namespace qfluentribbon
 		}
 		if (m_launcherButton)
 		{
-			const QColor fg =
-				qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("fg.secondary"), palette().placeholderText().color());
+			const QColor fg = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("fg.secondary"),
+												   palette().placeholderText().color());
 			QPalette pal = m_launcherButton->palette();
 			pal.setColor(QPalette::ButtonText, fg);
 			m_launcherButton->setPalette(pal);
@@ -292,11 +299,11 @@ namespace qfluentribbon
 	{
 		Q_UNUSED(event);
 		QPainter p(this);
-		const QColor border = qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
+		const QColor border = bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border"), palette().mid().color());
 		const QColor fg =
-			qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("fg.secondary"), palette().placeholderText().color());
+			bridge_detail::color(m_bridge, QStringLiteral("ribbon"), QStringLiteral("fg.secondary"), palette().placeholderText().color());
 		const int titleH = titleBandHeight();
-		const int borderW = qMax(1, qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
+		const int borderW = qMax(1, bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("border.width"), 1));
 
 		if (titleH > 0)
 		{
@@ -379,7 +386,7 @@ namespace qfluentribbon
 		{
 			return;
 		}
-		const int px = iconPx(m_itemSize);
+		const int px = iconPx(m_itemSize, m_bridge);
 		button->setIconSize(QSize(px, px));
 		switch (m_itemSize)
 		{
@@ -406,27 +413,27 @@ namespace qfluentribbon
 		{
 			return 0;
 		}
-		return qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.titleHeight"), 18);
+		return bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.titleHeight"), 18);
 	}
 
 	int RibbonGroup::contentHeight() const
 	{
 		const QString key = m_simplified ? QStringLiteral("group.height.simplified") : QStringLiteral("group.height");
 		const int fallback = m_simplified ? 40 : 88;
-		const int groupH = qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), key, fallback);
+		const int groupH = bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), key, fallback);
 		return qMax(24, groupH - titleBandHeight());
 	}
 
 	int RibbonGroup::launcherReserve() const
 	{
 		return (m_launcherAction && !m_simplified)
-				   ? qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16)
+				   ? bridge_detail::metric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("icon.small"), 16)
 				   : 0;
 	}
 
 	void RibbonGroup::relayoutButtons()
 	{
-		const int pad = qfluentribbon::tokens::scaledMetric(QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6);
+		const int pad = bridge_detail::scaledMetric(m_bridge, QStringLiteral("ribbon"), QStringLiteral("group.padding"), 6);
 		const int titleH = titleBandHeight();
 		const int areaH = qMax(1, height() - titleH - (m_simplified ? 0 : pad));
 		int x = pad;
@@ -438,8 +445,8 @@ namespace qfluentribbon
 			switch (m_itemSize)
 			{
 			case RibbonItemSize::Large:
-				bw = qMax(bw, iconPx(RibbonItemSize::Large) + 8);
-				bh = qMin(areaH, qMax(bh, iconPx(RibbonItemSize::Large) + 20));
+				bw = qMax(bw, iconPx(RibbonItemSize::Large, m_bridge) + 8);
+				bh = qMin(areaH, qMax(bh, iconPx(RibbonItemSize::Large, m_bridge) + 20));
 				break;
 			case RibbonItemSize::Medium:
 				bw = qMax(bw, 64);

@@ -163,9 +163,17 @@ if(QFR_BUILD_TESTS)
 	add_test(NAME qfr_ribbon_header_tests COMMAND qfr_ribbon_header_tests)
 	set_tests_properties(qfr_ribbon_header_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+	# Phase 2b hard gate: per-bridge token caches. Two RibbonBars bound to two
+	# bridges with different snapshots must not cross-contaminate; bridge-less
+	# controls keep reading the process-global default cache.
+	add_executable(qfr_per_bridge_tests tests/test_per_bridge_cache.cpp)
+	target_link_libraries(qfr_per_bridge_tests PRIVATE qfr_ribbon Qt6::Test)
+	add_test(NAME qfr_per_bridge_tests COMMAND qfr_per_bridge_tests)
+	set_tests_properties(qfr_per_bridge_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 	if(WIN32 AND QFR_BUILD_SHARED)
 		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests
-								   qfr_collapse_roundtrip_tests qfr_ribbon_header_tests)
+								   qfr_collapse_roundtrip_tests qfr_ribbon_header_tests qfr_per_bridge_tests)
 			add_custom_command(TARGET ${_qfr_test} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
 						$<TARGET_FILE:qfr_ribbon>
@@ -197,8 +205,14 @@ if(QFR_BUILD_TESTS)
 						$<TARGET_FILE_DIR:qfr_ribbon_header_tests>
 				VERBATIM
 			)
+			add_custom_command(TARGET qfr_per_bridge_tests POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						$<TARGET_FILE:${_qfr_qt_lib}>
+						$<TARGET_FILE_DIR:qfr_per_bridge_tests>
+				VERBATIM
+			)
 		endforeach()
-		foreach(_qfr_qt_test IN ITEMS qfr_theme_bridge_tests qfr_collapse_roundtrip_tests qfr_ribbon_header_tests)
+		foreach(_qfr_qt_test IN ITEMS qfr_theme_bridge_tests qfr_collapse_roundtrip_tests qfr_ribbon_header_tests qfr_per_bridge_tests)
 			add_custom_command(TARGET ${_qfr_qt_test} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${_qfr_qt_test}>/platforms
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different

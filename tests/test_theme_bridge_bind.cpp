@@ -1,7 +1,9 @@
-﻿// Phase B1: ThemeBridge::bind coverage with a fake RibbonThemeSource. Links only
-// qfr_ribbon + Qt6::Test — no QThemeEngine. Verifies the snapshot drives input
-// metrics and the 17 derived colors, that bind never writes bar.height, that a
-// second source unbinds the first, and that RibbonBar derives bar.height at polish.
+﻿// Phase B1 (updated for 2b): ThemeBridge::bind coverage with a fake
+// RibbonThemeSource. Links only qfr_ribbon + Qt6::Test — deliberately no
+// find_package(QThemeEngine) here. Verifies that the snapshot drives input
+// metrics and the 17 derived colors INTO THE BRIDGE'S OWN CACHE, that bind
+// never writes bar.height, that a second source unbinds the first, and that
+// RibbonBar derives bar.height at polish.
 #include "qfluentribbon/ribbon_bar.hpp"
 #include "qfluentribbon/ribbon_theme_source.hpp"
 #include "qfluentribbon/ribbon_tokens.hpp"
@@ -22,9 +24,9 @@ namespace
 		}
 	};
 
-	int metric(const QString& role)
+	int metric(qfluentribbon::ThemeBridge& bridge, const QString& role)
 	{
-		return qfluentribbon::tokens::metric(QStringLiteral("ribbon"), role, -1);
+		return bridge.metric(QStringLiteral("ribbon"), role, -1);
 	}
 } // namespace
 
@@ -33,7 +35,8 @@ class ThemeBridgeBindTest : public QObject
 	Q_OBJECT
 
 private slots:
-	// Runs first: the process-global token store has no bar.height yet.
+	// Runs first: neither the bridge cache nor the global default store has
+	// ribbon metrics yet.
 	void bindOverwritesMetricsAndColorsWithoutBarHeight()
 	{
 		qfluentribbon::ThemeBridge bridge;
@@ -46,12 +49,16 @@ private slots:
 		source.apply(snap);
 		bridge.bind(&source);
 
-		QCOMPARE(metric(QStringLiteral("tab.height")), 40);
-		QCOMPARE(metric(QStringLiteral("group.height")), 100);
-		QCOMPARE(qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg")), QColor(QStringLiteral("#101010")));
-		QCOMPARE(qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("accent")), QColor(QStringLiteral("#FF0000")));
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 40);
+		QCOMPARE(metric(bridge, QStringLiteral("group.height")), 100);
+		QCOMPARE(bridge.color(QStringLiteral("ribbon"), QStringLiteral("bg")), QColor(QStringLiteral("#101010")));
+		QCOMPARE(bridge.color(QStringLiteral("ribbon"), QStringLiteral("accent")), QColor(QStringLiteral("#FF0000")));
 		// bind derives colors but must not seed bar.height (RibbonBar owns that).
-		QVERIFY(!qfluentribbon::tokens::hasMetric(QStringLiteral("ribbon"), QStringLiteral("bar.height")));
+		QVERIFY(!bridge.hasMetric(QStringLiteral("ribbon"), QStringLiteral("bar.height")));
+
+		// Phase 2b: the bridge writes its OWN cache — the process-global
+		// default store stays untouched (bridge-less consumers keep defaults).
+		QCOMPARE(qfluentribbon::tokens::metric(QStringLiteral("ribbon"), QStringLiteral("tab.height"), -1), -1);
 	}
 
 	void themeChangedRefreshesMetricsAndColors()
@@ -62,14 +69,14 @@ private slots:
 		snap.metrics.insert(QStringLiteral("tab.height"), 40);
 		source.apply(snap);
 		bridge.bind(&source);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 40);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 40);
 
 		qfluentribbon::RibbonThemeSnapshot next;
 		next.metrics.insert(QStringLiteral("tab.height"), 55);
 		next.window = QColor(QStringLiteral("#202020"));
 		source.apply(next);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 55);
-		QCOMPARE(qfluentribbon::tokens::color(QStringLiteral("ribbon"), QStringLiteral("bg")), QColor(QStringLiteral("#202020")));
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 55);
+		QCOMPARE(bridge.color(QStringLiteral("ribbon"), QStringLiteral("bg")), QColor(QStringLiteral("#202020")));
 	}
 
 	void secondSourceUnbindsFirst()
@@ -81,19 +88,19 @@ private slots:
 		a.metrics.insert(QStringLiteral("tab.height"), 41);
 		first.apply(a);
 		bridge.bind(&first);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 41);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 41);
 
 		qfluentribbon::RibbonThemeSnapshot b;
 		b.metrics.insert(QStringLiteral("tab.height"), 42);
 		second.apply(b);
 		bridge.bind(&second);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 42);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 42);
 
-		// The first source is unbound: its later changes must not reach the tokens.
+		// The first source is unbound: its later changes must not reach the cache.
 		qfluentribbon::RibbonThemeSnapshot stale;
 		stale.metrics.insert(QStringLiteral("tab.height"), 99);
 		first.apply(stale);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 42);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 42);
 	}
 
 	void nullUnbinds()
@@ -104,13 +111,13 @@ private slots:
 		snap.metrics.insert(QStringLiteral("tab.height"), 43);
 		source.apply(snap);
 		bridge.bind(&source);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 43);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 43);
 
 		bridge.bind(nullptr);
 		qfluentribbon::RibbonThemeSnapshot stale;
 		stale.metrics.insert(QStringLiteral("tab.height"), 99);
 		source.apply(stale);
-		QCOMPARE(metric(QStringLiteral("tab.height")), 43);
+		QCOMPARE(metric(bridge, QStringLiteral("tab.height")), 43);
 	}
 
 	void ribbonBarDerivesBarHeightFromGroupMetric()
@@ -127,13 +134,16 @@ private slots:
 		qfluentribbon::RibbonBar bar;
 		bar.setThemeBridge(&bridge);
 		bar.polishFromStore();
-		QCOMPARE(metric(QStringLiteral("bar.height")), 26 + 32 + 100);
+		QCOMPARE(metric(bridge, QStringLiteral("bar.height")), 26 + 32 + 100);
+		// The derived height is also the bar's real layout height.
+		QCOMPARE(bar.sizeHint().height(), 26 + 32 + 100);
 
 		// Changing group.height and re-polishing immediately changes the bar height.
 		snap.metrics.insert(QStringLiteral("group.height"), 120);
 		source.apply(snap);
 		bar.polishFromStore();
-		QCOMPARE(metric(QStringLiteral("bar.height")), 26 + 32 + 120);
+		QCOMPARE(metric(bridge, QStringLiteral("bar.height")), 26 + 32 + 120);
+		QCOMPARE(bar.sizeHint().height(), 26 + 32 + 120);
 	}
 };
 
