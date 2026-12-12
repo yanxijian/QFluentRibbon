@@ -145,8 +145,19 @@ if(QFR_BUILD_TESTS)
 	add_test(NAME qfr_theme_bridge_tests COMMAND qfr_theme_bridge_tests)
 	set_tests_properties(qfr_theme_bridge_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+	# Phase 0 lock: fixed-width round-trip collapse (offscreen, pinned DPI scale).
+	# Asserts tier monotonicity and an upper bound on LayoutRequest events.
+	add_executable(qfr_collapse_roundtrip_tests tests/test_collapse_roundtrip.cpp)
+	target_link_libraries(qfr_collapse_roundtrip_tests PRIVATE qfr_ribbon Qt6::Test)
+	add_test(NAME qfr_collapse_roundtrip_tests COMMAND qfr_collapse_roundtrip_tests)
+	set_tests_properties(qfr_collapse_roundtrip_tests PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1"
+		TIMEOUT 60
+	)
+
 	if(WIN32 AND QFR_BUILD_SHARED)
-		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests)
+		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests
+								   qfr_collapse_roundtrip_tests)
 			add_custom_command(TARGET ${_qfr_test} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
 						$<TARGET_FILE:qfr_ribbon>
@@ -157,6 +168,7 @@ if(QFR_BUILD_TESTS)
 		endforeach()
 		# The bind test exercises RibbonBar (widgets) headless: deploy the Qt runtime
 		# and the offscreen platform plugin beside it so ctest needs no PATH setup.
+		# The collapse round-trip test runs offscreen too and needs the same runtime.
 		foreach(_qfr_qt_lib IN ITEMS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
 			add_custom_command(TARGET qfr_theme_bridge_tests POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -164,21 +176,29 @@ if(QFR_BUILD_TESTS)
 						$<TARGET_FILE_DIR:qfr_theme_bridge_tests>
 				VERBATIM
 			)
+			add_custom_command(TARGET qfr_collapse_roundtrip_tests POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						$<TARGET_FILE:${_qfr_qt_lib}>
+						$<TARGET_FILE_DIR:qfr_collapse_roundtrip_tests>
+				VERBATIM
+			)
 		endforeach()
-		add_custom_command(TARGET qfr_theme_bridge_tests POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-					"${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll"
-					$<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms/
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-					"${Qt6_DIR}/../../../plugins/platforms/qwindows.dll"
-					$<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms/
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-					"${Qt6_DIR}/../../../plugins/platforms/qminimal.dll"
-					$<TARGET_FILE_DIR:qfr_theme_bridge_tests>/platforms/
-			COMMENT "Copy Qt runtime + platform plugins beside qfr_theme_bridge_tests"
-			VERBATIM
-		)
+		foreach(_qfr_qt_test IN ITEMS qfr_theme_bridge_tests qfr_collapse_roundtrip_tests)
+			add_custom_command(TARGET ${_qfr_qt_test} POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${_qfr_qt_test}>/platforms
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						"${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll"
+						$<TARGET_FILE_DIR:${_qfr_qt_test}>/platforms/
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						"${Qt6_DIR}/../../../plugins/platforms/qwindows.dll"
+						$<TARGET_FILE_DIR:${_qfr_qt_test}>/platforms/
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						"${Qt6_DIR}/../../../plugins/platforms/qminimal.dll"
+						$<TARGET_FILE_DIR:${_qfr_qt_test}>/platforms/
+				COMMENT "Copy Qt runtime + platform plugins beside ${_qfr_qt_test}"
+				VERBATIM
+			)
+		endforeach()
 	endif()
 endif()
 
@@ -225,5 +245,12 @@ if(QFR_INSTALL)
 		DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/QFluentRibbon
 	)
 endif()
+
+# Phase 0: core library link-line guard (dependency law). Reads the real
+# target_link_libraries() arguments, so comments are never matched; the
+# Gallery example and tests are not core targets and are exempt by
+# construction (the example deliberately links QThemeEngine::engine).
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckCoreLinkDependencies.cmake)
+qfr_assert_core_link_isolated(qfr_ribbon)
 
 message(STATUS "QFluentRibbon ${PROJECT_VERSION}: shared=${QFR_BUILD_SHARED} examples=${QFR_BUILD_EXAMPLES} tests=${QFR_BUILD_TESTS} install=${QFR_INSTALL}")
