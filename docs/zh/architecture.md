@@ -2,7 +2,7 @@
 
 > **English**：[../en/architecture.md](../en/architecture.md)  
 > **地位**：产品主路径与边界的权威说明。开发节奏见 [dev-plan.md](dev-plan.md)。  
-> **更新**：2026-12-12（主题单源：RibbonThemeSource / ThemeBridge::bind；核心库不链 QTE）
+> **更新**：2026-12-13（主题单源：RibbonThemeSource / ThemeBridge::bind；核心库不链 QTE；适配器收敛为可选组件 qfr_qte）
 
 ---
 
@@ -76,7 +76,7 @@
 
 ### 5.2 `ribbon.*` 键（ThemeStore 为 SSOT；QFR 只持快照缓存）
 
-**单一数据源**：`ribbon.*` 输入度量与 `palette.*` 基色都以 QTE `ThemeStore` 为准。QFR 核心库**不链接 QTE**：应用侧（Volition / MPS Demo / Gallery）实现 `RibbonThemeSource` 适配器，把 Store 快照（7 个基色 + `ribbon.*` 输入度量 + DPI）交给 `ThemeBridge::bind`；QFR 只持有这份快照缓存（`qfluentribbon::tokens`）。
+**单一数据源**：`ribbon.*` 输入度量与 `palette.*` 基色都以 QTE `ThemeStore` 为准。QFR 核心库**不链接 QTE**：可选组件 `QFluentRibbon::qte`（`qfr_qte`）提供 `QteThemeSource` 适配器，把 Store 快照（7 个基色 + `ribbon.*` 输入度量 + DPI）交给 `ThemeBridge::bind`；应用侧（Volition / MPS Demo / Gallery）只需链接该组件。QFR 只持有这份快照缓存（`qfluentribbon::tokens`）。
 
 **度量**：输入度量由快照覆盖写入。`bar.height` **不在快照内**，由 `RibbonBar::syncBarHeightMetric` 在 polish 时按 `qat.height + tab.height + group.height` 派生。壳层几何按 DPI 比例换算。
 
@@ -131,16 +131,17 @@ include/qfluentribbon/
   ribbon_tokens.hpp        # 进程内 token 快照缓存（不依赖主题引擎）
   theme_bridge.hpp         # ensureRibbonTokens / bind / notifyTokensChanged
   ribbon_theme_source.hpp  # RibbonThemeSnapshot / RibbonThemeSource（应用侧适配）
+  qte_theme_source.hpp     # QteThemeSource（QTE 适配器，可选组件 qfr_qte）
   layout/collapse.hpp      # 缩略规则
   …
 src/
   layout/collapse.cpp      # 缩略与行布局算法（可单测）
   ribbon_*.cpp / theme_bridge.cpp / ribbon_tokens.cpp / ribbon_theme_source.cpp
-examples/gallery/          # Showcase（QTE 适配器在此，不在核心库）
+examples/gallery/          # Showcase（经 QFluentRibbon::qte 适配器接入 QTE）
 tests/                     # 布局/缩略规则 + 假 RibbonThemeSource 的 bind 覆盖
 ```
 
-**深模块优先**：缩略规则、组内 item 尺寸选择等纯逻辑放进可测单元，再接到 Widgets。核心库 `qfr_ribbon` 只公开链接 `Qt6::Widgets`；QTE 适配留在 Volition / MPS Demo / Gallery，不进入核心库的安装头或运行时依赖。
+**深模块优先**：缩略规则、组内 item 尺寸选择等纯逻辑放进可测单元，再接到 Widgets。核心库 `qfr_ribbon` 只公开链接 `Qt6::Widgets`；QTE 适配器收敛为可选组件 `qfr_qte`（`QFluentRibbon::qte`），核心库的安装头与运行时依赖仍不含 QTE。
 
 ## 7. 构建与依赖（规划）
 

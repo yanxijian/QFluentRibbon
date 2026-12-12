@@ -5,4 +5,13 @@ find_dependency(Qt6 REQUIRED COMPONENTS Widgets)
 
 include("${CMAKE_CURRENT_LIST_DIR}/QFluentRibbonTargets.cmake")
 
+# Optional "qte" component: the QThemeEngine adapter (QFluentRibbon::qte). Only
+# requested consumers pull it in — the core QFluentRibbon::ribbon target never
+# links QThemeEngine, so apps without QTE find the package without it.
+if("qte" IN_LIST QFluentRibbon_FIND_COMPONENTS)
+	find_dependency(QThemeEngine)
+	include("${CMAKE_CURRENT_LIST_DIR}/QFluentRibbonQteTargets.cmake")
+	set(QFluentRibbon_qte_FOUND TRUE)
+endif()
+
 check_required_components(QFluentRibbon)

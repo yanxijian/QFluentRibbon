@@ -7,7 +7,7 @@
 | 项 | 说明 |
 |----|------|
 | Qt | 6.8+ Widgets（单测另需 Test） |
-| QThemeEngine | **仅 Demo**（`QFR_BUILD_EXAMPLES`）需要；库目标 `qfr_ribbon` **不**链接 QTE |
+| QThemeEngine | 可选组件 `qfr_qte` 与 Demo（`QFR_BUILD_EXAMPLES`）需要；核心库目标 `qfr_ribbon` **不**链接 QTE |
 | 工具链 | CMake 3.21+、Ninja；Windows MSVC x64 |
 
 系统库（`user32`、`dwmapi` 等）只在 `CMakeLists.txt` 里 `target_link_libraries`，不要用 `#pragma comment(lib, …)`。详见 `.cursor/rules/cmake-windows-libs.mdc`。
@@ -28,19 +28,23 @@ cmake --install build-shared
 build-shared\qfr_demo.exe
 ```
 
-Demo 通过 `find_package(QThemeEngine)` PRIVATE 链接；运行时旁路 `qfr_ribbon.dll` 与 `qte_engine.dll`。
+Demo 通过可选组件 `qfr_qte`（PRIVATE 链接 QTE）接入主题；运行时旁路 `qfr_ribbon.dll` 与 `qte_engine.dll`。
 
 | 产物 | 名称 |
 |------|------|
 | 动态库 | `qfr_ribbon` |
+| 适配器（静态） | `qfr_qte` |
 | Demo | `qfr_demo` |
 | 单测 | `qfr_tests`、`qfr_qat_tests` |
-| CMake 导入 | `QFluentRibbon::ribbon` |
+| CMake 导入 | `QFluentRibbon::ribbon`、`QFluentRibbon::qte` |
 
 ## 消费方
 
 ```cmake
 find_package(QFluentRibbon REQUIRED)
 target_link_libraries(app PRIVATE QFluentRibbon::ribbon)
-# 若用 QTE 驱动肤色，由应用自己 find_package(QThemeEngine) 并同步 ribbon_tokens
+
+# 若用 QTE 驱动肤色，请求 qte 组件即拿到现成适配器（核心库不链接 QTE）
+find_package(QFluentRibbon REQUIRED COMPONENTS qte)
+target_link_libraries(app PRIVATE QFluentRibbon::ribbon QFluentRibbon::qte)
 ```

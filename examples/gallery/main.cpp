@@ -1,5 +1,5 @@
 ﻿#include "qfluentribbon/qfluentribbon.hpp"
-#include "qte_sync.hpp"
+#include "qfluentribbon/qte_theme_source.hpp"
 #include "qtheme/engine.hpp"
 #include "qtheme/settings.hpp"
 #include "qtheme/types.hpp"
@@ -58,7 +58,7 @@ int main(int argc, char** argv)
 	engine.apply(&app);
 
 	qfluentribbon::ThemeBridge bridge;
-	GalleryQteSync qteSync(&engine);
+	qfluentribbon::QteThemeSource qteSync(&engine);
 	bridge.bind(&qteSync);
 
 	qfluentribbon::RibbonWindow window;

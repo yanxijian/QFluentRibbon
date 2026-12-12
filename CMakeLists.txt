@@ -22,6 +22,8 @@ option(QFR_BUILD_SHARED "Build qfr_ribbon as a shared library" ON)
 option(QFR_BUILD_EXAMPLES "Build demo application (qfr_demo)" ON)
 option(QFR_BUILD_TESTS "Build tests" OFF)
 option(QFR_INSTALL "Install library, headers, and CMake package" ON)
+option(QFR_BUILD_QTE_ADAPTER
+	"Build the optional qfr_qte adapter (QFluentRibbon::qte), which links QThemeEngine" ON)
 
 include(GNUInstallDirs)
 include(GenerateExportHeader)
@@ -92,14 +94,59 @@ set_target_properties(qfr_ribbon PROPERTIES
 	VISIBILITY_INLINES_HIDDEN ON
 )
 
+# Resolve QThemeEngine once for the adapter and the Gallery. The core qfr_ribbon
+# target never links QTE; qfr_qte is a separate component for QTE-integrated apps.
+set(QFR_HAVE_QTE FALSE)
+if(QFR_BUILD_QTE_ADAPTER OR QFR_BUILD_EXAMPLES)
+	if(TARGET QThemeEngine::engine)
+		set(QFR_HAVE_QTE TRUE)
+		set(QFR_QTE_TARGET QThemeEngine::engine)
+	elseif(TARGET qte_engine)
+		set(QFR_HAVE_QTE TRUE)
+		set(QFR_QTE_TARGET qte_engine)
+	else()
+		find_package(QThemeEngine CONFIG QUIET)
+		if(QThemeEngine_FOUND)
+			set(QFR_HAVE_QTE TRUE)
+			set(QFR_QTE_TARGET QThemeEngine::engine)
+		endif()
+	endif()
+endif()
+
+if(QFR_HAVE_QTE)
+	message(STATUS "QFluentRibbon: QThemeEngine adapter available (${QFR_QTE_TARGET})")
+endif()
+
+if(QFR_BUILD_QTE_ADAPTER AND QFR_HAVE_QTE)
+	add_library(qfr_qte STATIC
+		src/qte_theme_source.cpp
+		include/qfluentribbon/qte_theme_source.hpp
+	)
+	add_library(QFluentRibbon::qte ALIAS qfr_qte)
+	target_include_directories(qfr_qte
+		PUBLIC
+			$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+			$<BUILD_INTERFACE:${QFR_GENERATED_INCLUDE_DIR}>
+			$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+	)
+	target_link_libraries(qfr_qte PUBLIC qfr_ribbon ${QFR_QTE_TARGET})
+	set_target_properties(qfr_qte PROPERTIES
+		OUTPUT_NAME qfr_qte
+		EXPORT_NAME qte
+	)
+endif()
+
 if(QFR_BUILD_EXAMPLES)
-	find_package(QThemeEngine CONFIG REQUIRED)
+	if(NOT QFR_HAVE_QTE)
+		message(FATAL_ERROR "QFR_BUILD_EXAMPLES requires QThemeEngine (install QTE or set QFR_BUILD_EXAMPLES=OFF)")
+	endif()
+	if(NOT TARGET qfr_qte)
+		message(FATAL_ERROR "QFR_BUILD_EXAMPLES requires the qfr_qte adapter (set QFR_BUILD_QTE_ADAPTER=ON)")
+	endif()
 	add_executable(qfr_demo
 		examples/gallery/main.cpp
-		examples/gallery/qte_sync.cpp
-		examples/gallery/qte_sync.hpp
 	)
-	target_link_libraries(qfr_demo PRIVATE qfr_ribbon QThemeEngine::engine)
+	target_link_libraries(qfr_demo PRIVATE qfr_ribbon qfr_qte)
 	set_target_properties(qfr_demo PROPERTIES WIN32_EXECUTABLE TRUE)
 	if(WIN32)
 		find_program(QFR_WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${Qt6_DIR}/../../../bin" "$ENV{QTDIR}/bin")
@@ -108,7 +155,7 @@ if(QFR_BUILD_EXAMPLES)
 					$<TARGET_FILE:qfr_ribbon>
 					$<TARGET_FILE_DIR:qfr_demo>
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-					$<TARGET_FILE:QThemeEngine::engine>
+					$<TARGET_FILE:${QFR_QTE_TARGET}>
 					$<TARGET_FILE_DIR:qfr_demo>
 			COMMENT "Copy qfr_ribbon.dll + qte_engine.dll beside qfr_demo"
 			VERBATIM
@@ -171,6 +218,17 @@ if(QFR_BUILD_TESTS)
 	add_test(NAME qfr_per_bridge_tests COMMAND qfr_per_bridge_tests)
 	set_tests_properties(qfr_per_bridge_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+	# Optional qfr_qte adapter coverage: links QThemeEngine through qfr_qte (the
+	# core qfr_ribbon target is not on this link line). Verifies the adapter
+	# snapshots colors + the complete ribbon.* metric set + DPI from a real
+	# Engine, and forwards appearance changes as themeChanged().
+	if(TARGET qfr_qte)
+		add_executable(qfr_qte_tests tests/test_qte_adapter.cpp)
+		target_link_libraries(qfr_qte_tests PRIVATE qfr_qte Qt6::Test)
+		add_test(NAME qfr_qte_tests COMMAND qfr_qte_tests)
+		set_tests_properties(qfr_qte_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+	endif()
+
 	if(WIN32 AND QFR_BUILD_SHARED)
 		foreach(_qfr_test IN ITEMS qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests
 								   qfr_collapse_roundtrip_tests qfr_ribbon_header_tests qfr_per_bridge_tests)
@@ -228,6 +286,41 @@ if(QFR_BUILD_TESTS)
 				VERBATIM
 			)
 		endforeach()
+		# The qfr_qte test runs offscreen and needs the QTE runtime too.
+		if(TARGET qfr_qte_tests)
+			add_custom_command(TARGET qfr_qte_tests POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						$<TARGET_FILE:qfr_ribbon>
+						$<TARGET_FILE_DIR:qfr_qte_tests>
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						$<TARGET_FILE:${QFR_QTE_TARGET}>
+						$<TARGET_FILE_DIR:qfr_qte_tests>
+				COMMENT "Copy qfr_ribbon.dll + qte_engine.dll beside qfr_qte_tests"
+				VERBATIM
+			)
+			foreach(_qfr_qt_lib IN ITEMS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+				add_custom_command(TARGET qfr_qte_tests POST_BUILD
+					COMMAND ${CMAKE_COMMAND} -E copy_if_different
+							$<TARGET_FILE:${_qfr_qt_lib}>
+							$<TARGET_FILE_DIR:qfr_qte_tests>
+					VERBATIM
+				)
+			endforeach()
+			add_custom_command(TARGET qfr_qte_tests POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:qfr_qte_tests>/platforms
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						"${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll"
+						$<TARGET_FILE_DIR:qfr_qte_tests>/platforms/
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						"${Qt6_DIR}/../../../plugins/platforms/qwindows.dll"
+						$<TARGET_FILE_DIR:qfr_qte_tests>/platforms/
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+						"${Qt6_DIR}/../../../plugins/platforms/qminimal.dll"
+						$<TARGET_FILE_DIR:qfr_qte_tests>/platforms/
+				COMMENT "Copy Qt runtime + platform plugins beside qfr_qte_tests"
+				VERBATIM
+			)
+		endif()
 	endif()
 endif()
 
@@ -255,6 +348,24 @@ if(QFR_INSTALL)
 		NAMESPACE QFluentRibbon::
 		DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/QFluentRibbon
 	)
+
+	# The QTE adapter is a separate component: it links QThemeEngine, so it is
+	# exported apart from the core targets. The package config only pulls it in
+	# when the consumer requests the "qte" component (find_dependency(QThemeEngine)).
+	if(TARGET qfr_qte)
+		install(TARGETS qfr_qte
+			EXPORT QFluentRibbonQteTargets
+			ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+			LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+			RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+			INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+		)
+		install(EXPORT QFluentRibbonQteTargets
+			FILE QFluentRibbonQteTargets.cmake
+			NAMESPACE QFluentRibbon::
+			DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/QFluentRibbon
+		)
+	endif()
 
 	configure_package_config_file(
 		"${CMAKE_CURRENT_SOURCE_DIR}/cmake/QFluentRibbonConfig.cmake.in"
