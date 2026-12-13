@@ -12,6 +12,8 @@
 
 系统库（`user32`、`dwmapi` 等）只在 `CMakeLists.txt` 里 `target_link_libraries`，不要用 `#pragma comment(lib, …)`。详见 `.cursor/rules/cmake-windows-libs.mdc`。
 
+> 第三方工程只使用可选适配组件时，见 [qte-adapter.md](qte-adapter.md)：`find_package(QFluentRibbon COMPONENTS qte)` 与 `QFluentRibbon::qte` 的最小接入。
+
 ## 推荐：本地 prefix
 
 本地共享库惯例使用构建目录 **`build-shared`**。通过 `CMAKE_PREFIX_PATH` 找已安装的 QTE（`qte_engine`）。

@@ -70,6 +70,7 @@ docs/zh|en/              Chinese + English docs
 | Dev plan | [../zh/dev-plan.md](../zh/dev-plan.md) | [dev-plan.md](dev-plan.md) |
 | Build | [../zh/build.md](../zh/build.md) | [build.md](build.md) |
 | HCI / high DPI | [../zh/hci-dpi-checklist.md](../zh/hci-dpi-checklist.md) | [hci-dpi-checklist.md](hci-dpi-checklist.md) |
+| QTE adapter (`COMPONENTS qte`) | [../zh/qte-adapter.md](../zh/qte-adapter.md) | [qte-adapter.md](qte-adapter.md) |
 | CI | [../zh/ci.md](../zh/ci.md) | [ci.md](ci.md) |
 
 **Policy:** Prefer Chinese docs day-to-day. Product boundaries follow [architecture.md](../zh/architecture.md).

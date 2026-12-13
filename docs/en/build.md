@@ -1,6 +1,6 @@
 # Build
 
-<!-- translated-from: docs/zh/build.md sha256:547a06d367d2 -->
+<!-- translated-from: docs/zh/build.md sha256:97d9da772a64 -->
 
 > **中文主文档**：[../zh/build.md](../zh/build.md)
 
@@ -13,6 +13,8 @@
 | Toolchain | CMake 3.21+, Ninja; MSVC x64 on Windows |
 
 Link Windows system libraries with `target_link_libraries` in `CMakeLists.txt`, not `#pragma comment(lib, …)`. See `.cursor/rules/cmake-windows-libs.mdc`.
+
+> Third-party projects that only need the optional adapter should read [qte-adapter.md](qte-adapter.md): `find_package(QFluentRibbon COMPONENTS qte)` and a minimal `QFluentRibbon::qte` setup.
 
 Local shared-library convention uses **`build-shared`**. Point `CMAKE_PREFIX_PATH` at an installed QTE (`qte_engine`).
 
