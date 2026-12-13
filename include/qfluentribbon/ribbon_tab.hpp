@@ -28,6 +28,13 @@ namespace qfluentribbon
 			return m_title;
 		}
 
+		/// KeyTip prefix shown on the tab strip while Alt KeyTips are active.
+		void setKeyTipPrefix(const QString& prefix);
+		[[nodiscard]] QString keyTipPrefix() const
+		{
+			return m_keyTipPrefix;
+		}
+
 		void setThemeBridge(ThemeBridge* bridge);
 		[[nodiscard]] RibbonGroup* addGroup(const QString& title);
 		[[nodiscard]] QList<RibbonGroup*> groups() const
@@ -56,6 +63,7 @@ namespace qfluentribbon
 		/// Observed, never owned: auto-nulls when the bridge is destroyed (2a-tail).
 		QPointer<ThemeBridge> m_bridge;
 		QString m_title;
+		QString m_keyTipPrefix;
 		QList<RibbonGroup*> m_groups;
 		bool m_simplified = false;
 	};

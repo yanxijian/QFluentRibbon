@@ -123,6 +123,16 @@ namespace qfluentribbon
 		m_stack->setCurrentIndex(index);
 	}
 
+	QRect RibbonBar::tabRect(int index) const
+	{
+		if (!m_tabBar || index < 0 || index >= m_tabs.size())
+		{
+			return {};
+		}
+		const QRect r = m_tabBar->tabRect(index);
+		return QRect(m_tabBar->mapToGlobal(r.topLeft()), r.size());
+	}
+
 	void RibbonBar::setSimplified(bool simplified)
 	{
 		if (m_simplified == simplified)

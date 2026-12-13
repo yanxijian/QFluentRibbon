@@ -15,7 +15,6 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStyle>
-#include <QTabBar>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -97,19 +96,9 @@ int main(int argc, char** argv)
 	auto* home = ribbon->addTab(QStringLiteral("Home"));
 	auto* insert = ribbon->addTab(QStringLiteral("Insert"));
 	auto* view = ribbon->addTab(QStringLiteral("View"));
-#ifdef _MSC_VER
-#pragma warning(push)
-#pragma warning(disable : 4996) // tabBar(): KeyTip prefix still lives in tabData
-#endif
-	if (QTabBar* tabs = ribbon->tabBar())
-	{
-		tabs->setTabData(0, QStringLiteral("H"));
-		tabs->setTabData(1, QStringLiteral("N"));
-		tabs->setTabData(2, QStringLiteral("W"));
-	}
-#ifdef _MSC_VER
-#pragma warning(pop)
-#endif
+	home->setKeyTipPrefix(QStringLiteral("H"));
+	insert->setKeyTipPrefix(QStringLiteral("N"));
+	view->setKeyTipPrefix(QStringLiteral("W"));
 
 	auto* paste = makeAction(&window, QStringLiteral("clipboard.paste"), QStringLiteral("Paste"), QStyle::SP_DialogOpenButton,
 							 QStringLiteral("Paste clipboard contents."), QStringLiteral("V"));

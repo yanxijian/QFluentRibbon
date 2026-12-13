@@ -23,6 +23,11 @@ namespace qfluentribbon
 		m_title = title;
 	}
 
+	void RibbonTab::setKeyTipPrefix(const QString& prefix)
+	{
+		m_keyTipPrefix = prefix;
+	}
+
 	void RibbonTab::setThemeBridge(ThemeBridge* bridge)
 	{
 		if (m_bridge == bridge)

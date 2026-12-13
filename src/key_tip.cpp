@@ -13,7 +13,6 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QSet>
-#include <QTabBar>
 #include <QToolButton>
 
 namespace qfluentribbon
@@ -49,16 +48,15 @@ namespace qfluentribbon
 			}
 		};
 
-		QRect badgeAnchor(QWidget* widget, int tabIndex)
+		QRect badgeAnchor(RibbonBar* bar, QWidget* widget, int tabIndex)
 		{
+			if (tabIndex >= 0)
+			{
+				return bar ? bar->tabRect(tabIndex) : QRect();
+			}
 			if (!widget)
 			{
 				return {};
-			}
-			if (auto* tabs = qobject_cast<QTabBar*>(widget); tabs && tabIndex >= 0)
-			{
-				const QRect r = tabs->tabRect(tabIndex);
-				return QRect(tabs->mapToGlobal(r.topLeft()), r.size());
 			}
 			return QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size());
 		}
@@ -204,38 +202,21 @@ namespace qfluentribbon
 
 		QSet<QString> used;
 
-		// Internal user of the deprecated tabBar(): reads the KeyTip prefix
-		// hints (tabData) the embedder set. The public replacement API is
-		// scheduled with the KeyTip work after 2b; suppress locally until then.
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4996)
-#elif defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
-		if (QTabBar* tabs = bar->tabBar())
+		const QList<RibbonTab*> tabs = bar->tabs();
+		for (int i = 0; i < tabs.size(); ++i)
 		{
-			for (int i = 0; i < tabs->count(); ++i)
+			RibbonTab* tab = tabs.at(i);
+			const QString text = tab->title();
+			QString preferred = tab->keyTipPrefix();
+			if (preferred.isEmpty())
 			{
-				const QString text = tabs->tabText(i);
-				QString preferred = tabs->tabData(i).toString();
-				if (preferred.isEmpty())
-				{
-					preferred = KeyTip::get(tabs);
-				}
-				Target t;
-				t.widget = tabs;
-				t.tabIndex = i;
-				t.tip = uniqueTip(preferred, text, used);
-				m_targets.append(t);
+				preferred = KeyTip::get(tab);
 			}
+			Target t;
+			t.tabIndex = i;
+			t.tip = uniqueTip(preferred, text, used);
+			m_targets.append(t);
 		}
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#elif defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
 
 		if (QuickAccessBar* qat = bar->quickAccessBar())
 		{
@@ -291,6 +272,7 @@ namespace qfluentribbon
 
 	void KeyTipService::refreshBadges()
 	{
+		RibbonBar* bar = m_window ? m_window->ribbonBar() : nullptr;
 		for (Target& t : m_targets)
 		{
 			const bool match = m_buffer.isEmpty() || t.tip.startsWith(m_buffer);
@@ -305,7 +287,6 @@ namespace qfluentribbon
 			if (!t.badge)
 			{
 				// Phase 2b: resolve the bridge from this service's window bar.
-				RibbonBar* bar = m_window ? m_window->ribbonBar() : nullptr;
 				auto* badge = new KeyTipBadge(nullptr);
 				badge->polish(bar ? bar->themeBridge() : nullptr);
 				t.badge = badge;
@@ -313,7 +294,7 @@ namespace qfluentribbon
 			auto* badge = static_cast<KeyTipBadge*>(t.badge);
 			badge->setText(t.tip);
 			badge->adjustSize();
-			const QRect anchor = badgeAnchor(t.widget, t.tabIndex);
+			const QRect anchor = badgeAnchor(bar, t.widget, t.tabIndex);
 			badge->move(anchor.center().x() - badge->width() / 2, anchor.top() - badge->height() + 4);
 			badge->show();
 			badge->raise();

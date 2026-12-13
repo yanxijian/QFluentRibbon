@@ -8,6 +8,7 @@
 // the bar OBSERVES the bridge via QPointer — after the bridge is destroyed,
 // themeBridge() returns null and polishFromStore() falls back to the default
 // token cache without crashing.
+#include "qfluentribbon/qfr_macros.hpp"
 #include "qfluentribbon/ribbon.hpp"
 
 #include <QColor>
@@ -56,7 +57,7 @@ void RibbonHeaderOnlyTest::stableSurfaceCompilesAndWorks()
 void RibbonHeaderOnlyTest::themeBridgeIsObservedNotOwned()
 {
 	qfluentribbon::RibbonBar bar;
-	(void)bar.addTab(QStringLiteral("Home"));
+	QFR_IGNORE_RESULT(bar.addTab(QStringLiteral("Home")));
 
 	QVERIFY(bar.themeBridge() == nullptr);
 

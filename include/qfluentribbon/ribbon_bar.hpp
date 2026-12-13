@@ -41,22 +41,13 @@ namespace qfluentribbon
 			return m_qat;
 		}
 
-		/// Deprecated (Phase 2a): hands out the internal QTabBar, letting
-		/// callers mutate the tab strip behind the ribbon's back. Use
-		/// addTab() / tabAt() / currentIndex() / setCurrentIndex() /
-		/// currentChanged() instead. Retained one version for the KeyTip
-		/// tab-data users; scheduled for removal.
-		[[deprecated("tabBar() leaks the internal QTabBar; use addTab()/setCurrentIndex()/currentChanged()")]] [[nodiscard]] QTabBar*
-		tabBar() const
-		{
-			return m_tabBar;
-		}
-
 		[[nodiscard]] RibbonTab* addTab(const QString& title);
 		[[nodiscard]] RibbonTab* tabAt(int index) const;
 		[[nodiscard]] int tabCount() const;
 		[[nodiscard]] int currentIndex() const;
 		void setCurrentIndex(int index);
+		/// Tab-strip rect for @p index in global coords (KeyTip badge anchor).
+		[[nodiscard]] QRect tabRect(int index) const;
 
 		void setSimplified(bool simplified);
 		[[nodiscard]] bool isSimplified() const
