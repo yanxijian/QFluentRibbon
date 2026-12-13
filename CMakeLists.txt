@@ -393,4 +393,14 @@ endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckCoreLinkDependencies.cmake)
 qfr_assert_core_link_isolated(qfr_ribbon)
 
+# Opt-in strict build: /permissive- + /W4 on QFR's own targets only (Qt is SYSTEM).
+option(QFR_STRICT_WARNINGS "Apply /permissive- /W4 to QFR targets" OFF)
+if(QFR_STRICT_WARNINGS AND MSVC)
+	foreach(_qfr_tgt qfr_ribbon qfr_qte qfr_demo qfr_tests qfr_qat_tests qfr_group_action_tests qfr_theme_bridge_tests qfr_collapse_roundtrip_tests qfr_ribbon_header_tests qfr_per_bridge_tests qfr_qte_tests)
+		if(TARGET ${_qfr_tgt})
+			target_compile_options(${_qfr_tgt} PRIVATE /permissive- /W4 /WX)
+		endif()
+	endforeach()
+endif()
+
 message(STATUS "QFluentRibbon ${PROJECT_VERSION}: shared=${QFR_BUILD_SHARED} examples=${QFR_BUILD_EXAMPLES} tests=${QFR_BUILD_TESTS} install=${QFR_INSTALL}")

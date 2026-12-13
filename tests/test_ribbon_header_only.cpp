@@ -56,7 +56,7 @@ void RibbonHeaderOnlyTest::stableSurfaceCompilesAndWorks()
 void RibbonHeaderOnlyTest::themeBridgeIsObservedNotOwned()
 {
 	qfluentribbon::RibbonBar bar;
-	bar.addTab(QStringLiteral("Home"));
+	(void)bar.addTab(QStringLiteral("Home"));
 
 	QVERIFY(bar.themeBridge() == nullptr);
 
