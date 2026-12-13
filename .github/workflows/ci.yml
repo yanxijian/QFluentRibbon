@@ -86,7 +86,8 @@ jobs:
             -DQFR_BUILD_SHARED=ON ^
             -DQFR_BUILD_TESTS=ON ^
             -DQFR_BUILD_EXAMPLES=ON ^
-            -DQFR_INSTALL=OFF
+            -DQFR_INSTALL=OFF ^
+            -DQFR_STRICT_WARNINGS=ON
       - name: Build
         working-directory: QFluentRibbon
         shell: cmd
