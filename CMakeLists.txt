@@ -30,6 +30,22 @@ include(GenerateExportHeader)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
+# Release-only Qt installations still link in Debug; deploy release Qt in that
+# case because qwindowsd/qwindowsd plugins are not available.
+set(QFR_QT_DEPLOY_FLAG "--release")
+if(TARGET Qt6::Core)
+	get_target_property(_qfr_qt_configs Qt6::Core IMPORTED_CONFIGURATIONS)
+	if(_qfr_qt_configs)
+		foreach(_qfr_qt_config IN LISTS _qfr_qt_configs)
+			string(TOUPPER "${_qfr_qt_config}" _qfr_qt_config_upper)
+			if(_qfr_qt_config_upper STREQUAL "DEBUG")
+				set(QFR_QT_DEPLOY_FLAG "$<IF:$<CONFIG:Debug>,--debug,--release>")
+				break()
+			endif()
+		endforeach()
+	endif()
+endif()
+
 set(QFR_LIB_SOURCES
 	src/ribbon_tokens.cpp
 	src/ribbon_theme_source.cpp
@@ -162,7 +178,7 @@ if(QFR_BUILD_EXAMPLES)
 		)
 		if(QFR_WINDEPLOYQT_EXECUTABLE)
 			add_custom_command(TARGET qfr_demo POST_BUILD
-				COMMAND "${QFR_WINDEPLOYQT_EXECUTABLE}" --no-translations --compiler-runtime
+				COMMAND "${QFR_WINDEPLOYQT_EXECUTABLE}" ${QFR_QT_DEPLOY_FLAG} --no-translations --compiler-runtime
 					"$<TARGET_FILE:qfr_demo>"
 				COMMENT "windeployqt: deploy Qt runtime beside qfr_demo"
 			)
